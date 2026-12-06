@@ -18,6 +18,7 @@ build/
 
 # Local database & caches
 .mongodb-data/
+.vercel/
 .cache/
 *.tsbuildinfo
 

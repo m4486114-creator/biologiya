@@ -1,0 +1,8 @@
+node_modules
+dist
+.mongodb-data
+.env
+.env.*
+coverage
+*.log
+
