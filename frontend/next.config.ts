@@ -1,6 +1,6 @@
 import type { NextConfig } from "next";
 
-const BACKEND_URL = process.env.BACKEND_URL ?? "http://127.0.0.1:3001";
+const BACKEND_URL = process.env.BACKEND_URL;
 
 const nextConfig: NextConfig = {
   turbopack: {
@@ -12,14 +12,13 @@ const nextConfig: NextConfig = {
     },
   },
   async rewrites() {
+    const apiTarget =
+      BACKEND_URL ?? (!process.env.VERCEL ? "http://127.0.0.1:3001" : undefined);
+    if (!apiTarget) return [];
     return [
       {
         source: "/api/:path*",
-        destination: `${BACKEND_URL}/api/:path*`,
-      },
-      {
-        source: "/assets/:path*",
-        destination: `${BACKEND_URL}/assets/:path*`,
+        destination: `${apiTarget}/api/:path*`,
       },
     ];
   },

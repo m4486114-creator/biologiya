@@ -68,16 +68,18 @@ function CameraController({
   const elapsedRef = useRef(0);
   const lowQualityRef = useRef(false);
 
+  const selectedOrganSlug = selectedOrgan?.slug ?? null;
+
   // Smooth transition when switching between body and organ
   useEffect(() => {
-    if (selectedOrgan) {
+    if (selectedOrganSlug) {
       desiredPosRef.current = new THREE.Vector3(0, 0.15, 2.1);
       desiredTargetRef.current = new THREE.Vector3(0, 0, 0);
     } else {
       desiredPosRef.current = new THREE.Vector3(0, 0.12, 2.45);
       desiredTargetRef.current = new THREE.Vector3(0, 0, 0);
     }
-  }, [selectedOrgan?.slug]);
+  }, [selectedOrganSlug]);
 
   // Reset View
   useEffect(() => {

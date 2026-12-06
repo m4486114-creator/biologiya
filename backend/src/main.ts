@@ -6,9 +6,13 @@ import { ensureMongoUri, stopEmbeddedMongo } from './database/ensure-mongo.js';
 async function bootstrap() {
   process.env.MONGODB_URI = await ensureMongoUri();
 
+  const corsOrigins = process.env.CORS_ORIGINS
+    ? process.env.CORS_ORIGINS.split(',').map((s) => s.trim())
+    : true;
+
   const app = await NestFactory.create(AppModule);
   app.enableCors({
-    origin: true,
+    origin: corsOrigins,
     methods: ['GET', 'POST', 'PATCH', 'DELETE', 'OPTIONS'],
   });
   app.useGlobalPipes(

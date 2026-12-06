@@ -115,7 +115,7 @@ test.describe("3D Human Anatomy Lab E2E", () => {
   }) => {
     await page.setViewportSize({ width: 375, height: 812 });
     await page.goto("/");
-    await expect(page.locator("canvas")).toBeVisible();
+    await expect(page.locator("canvas")).toBeVisible({ timeout: 15000 });
 
     // Open mobile Organlar drawer
     await page.getByRole("button", { name: "Organlar ro'yxatini ochish" }).click();

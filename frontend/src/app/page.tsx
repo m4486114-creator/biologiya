@@ -75,8 +75,8 @@ export default function AnatomyLabPage() {
   const [leftOpen, setLeftOpen] = useState(false);
   const [rightOpen, setRightOpen] = useState(false);
 
-  const loadData = useCallback(async () => {
-    setLoading(true);
+  const loadData = useCallback(async (showSpinner = true) => {
+    if (showSpinner) setLoading(true);
     setError(null);
     try {
       const [sysData, orgData] = await Promise.all([
@@ -97,8 +97,29 @@ export default function AnatomyLabPage() {
   }, []);
 
   useEffect(() => {
-    loadData();
-  }, [loadData]);
+    let active = true;
+    Promise.all([fetchSystems(), fetchOrgans()])
+      .then(([sysData, orgData]) => {
+        if (!active) return;
+        setSystems(sysData);
+        setOrgans(orgData);
+        setError(null);
+      })
+      .catch((err) => {
+        if (!active) return;
+        setError(
+          err instanceof Error
+            ? err.message
+            : "Server bilan bog‘lanishda xatolik yuz berdi.",
+        );
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const filteredOrgans = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -258,7 +279,7 @@ export default function AnatomyLabPage() {
               </div>
               <button
                 type="button"
-                onClick={loadData}
+                onClick={() => loadData(true)}
                 className="inline-flex items-center gap-2 rounded-lg bg-sky-500/20 px-4 py-2 text-xs font-medium text-sky-300 ring-1 ring-sky-400/30 hover:bg-sky-500/30"
               >
                 <RefreshCw className="h-3.5 w-3.5" />
