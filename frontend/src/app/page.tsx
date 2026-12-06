@@ -164,36 +164,68 @@ export default function AnatomyLabPage() {
     setLayers((prev) => ({ ...prev, [key]: !prev[key] }));
   };
 
+  // Keyboard navigation (+ / - zoom, R reset, Space pause/play, Escape close/back)
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA") return;
+
+      if (e.key === "+" || e.key === "=") {
+        e.preventDefault();
+        setZoomCommand((prev) => ({ dir: "in", tick: (prev?.tick ?? 0) + 1 }));
+      } else if (e.key === "-") {
+        e.preventDefault();
+        setZoomCommand((prev) => ({ dir: "out", tick: (prev?.tick ?? 0) + 1 }));
+      } else if (e.key === "r" || e.key === "R") {
+        setResetTick((t) => t + 1);
+        setAutoRotate(true);
+      } else if (e.key === " ") {
+        e.preventDefault();
+        if (selectedOrgan) {
+          setIsAnimationPlaying((p) => !p);
+        } else {
+          setAutoRotate((v) => !v);
+        }
+      } else if (e.key === "Escape") {
+        if (leftOpen) setLeftOpen(false);
+        else if (rightOpen) setRightOpen(false);
+        else if (selectedOrgan) handleBackToBody();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [selectedOrgan, leftOpen, rightOpen, handleBackToBody]);
+
   return (
     <div
       style={{ height: "100dvh", width: "100vw" }}
       className="flex h-dvh w-screen flex-col overflow-hidden bg-slate-950"
     >
       {/* Minimal Top Bar */}
-      <header className="relative z-20 flex flex-wrap items-center justify-between gap-2 border-b border-slate-800/80 bg-slate-950/90 px-3 py-2 backdrop-blur-xl sm:px-4">
-        <div className="flex items-center gap-2">
+      <header className="relative z-20 flex items-center justify-between gap-2 border-b border-slate-800/80 bg-slate-950/90 px-2.5 py-2 backdrop-blur-xl sm:px-4">
+        <div className="flex min-w-0 items-center gap-2">
           <button
             type="button"
             onClick={() => setLeftOpen(true)}
             aria-label="Organlar ro'yxatini ochish"
-            className="inline-flex items-center gap-1 rounded-lg bg-slate-900 px-2.5 py-1.5 text-xs font-medium text-slate-200 ring-1 ring-slate-800 lg:hidden"
+            className="inline-flex min-h-[34px] shrink-0 items-center gap-1 rounded-lg bg-slate-900 px-2.5 py-1.5 text-xs font-medium text-slate-200 ring-1 ring-slate-800 lg:hidden"
           >
             <List className="h-3.5 w-3.5 text-sky-400" />
-            Organlar
+            <span className="hidden xs:inline sm:inline">Organlar</span>
           </button>
 
-          <div className="flex items-center gap-2">
-            <div className="h-2.5 w-2.5 rounded-full bg-sky-400 shadow-[0_0_10px_#38bdf8]" />
-            <h1 className="text-xs font-bold tracking-wide text-white sm:text-sm">
+          <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
+            <div className="h-2 w-2 shrink-0 rounded-full bg-sky-400 shadow-[0_0_10px_#38bdf8] sm:h-2.5 sm:w-2.5" />
+            <h1 className="truncate text-[11px] font-bold tracking-wide text-white sm:text-sm">
               3D INSON ANATOMIYASI
             </h1>
           </div>
         </div>
 
-        {/* Layer toggles (when viewing full human body) */}
+        {/* Layer toggles (desktop header) */}
         {!selectedOrgan && (
-          <div className="flex flex-wrap items-center gap-1">
-            <span className="mr-1 hidden items-center gap-1 text-[11px] text-slate-400 md:inline-flex">
+          <div className="hidden flex-wrap items-center gap-1 lg:flex">
+            <span className="mr-1 inline-flex items-center gap-1 text-[11px] text-slate-400">
               <Layers className="h-3.5 w-3.5 text-sky-400" />
               Qatlamlar:
             </span>
@@ -215,7 +247,7 @@ export default function AnatomyLabPage() {
           </div>
         )}
 
-        <div className="flex items-center gap-2">
+        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
           <span
             className={`hidden rounded-md px-2 py-0.5 text-[10px] font-medium sm:inline-block ${
               fpsInfo.low
@@ -230,10 +262,10 @@ export default function AnatomyLabPage() {
             type="button"
             onClick={() => setRightOpen(true)}
             aria-label="Organ ma'lumotlarini ochish"
-            className="inline-flex items-center gap-1 rounded-lg bg-slate-900 px-2.5 py-1.5 text-xs font-medium text-slate-200 ring-1 ring-slate-800 lg:hidden"
+            className="inline-flex min-h-[34px] shrink-0 items-center gap-1 rounded-lg bg-slate-900 px-2.5 py-1.5 text-xs font-medium text-slate-200 ring-1 ring-slate-800 lg:hidden"
           >
             <BookOpen className="h-3.5 w-3.5 text-sky-400" />
-            Ma’lumot
+            <span className="hidden xs:inline sm:inline">Ma’lumot</span>
           </button>
         </div>
       </header>
@@ -288,6 +320,28 @@ export default function AnatomyLabPage() {
             </div>
           ) : (
             <>
+              {/* Compact Mobile/Tablet Layer Toggles */}
+              {!selectedOrgan && (
+                <div className="pointer-events-none absolute inset-x-0 top-2 z-20 flex justify-center px-2 lg:hidden">
+                  <div className="pointer-events-auto flex max-w-full flex-wrap items-center justify-center gap-1 rounded-xl border border-slate-800/80 bg-slate-950/85 px-2 py-1 backdrop-blur-md">
+                    {LAYER_ITEMS.map((item) => (
+                      <button
+                        key={item.key}
+                        type="button"
+                        onClick={() => toggleLayer(item.key)}
+                        className={`rounded-md px-2 py-0.5 text-[10px] font-medium transition ${
+                          layers[item.key]
+                            ? "bg-sky-500/20 text-sky-300 ring-1 ring-sky-400/40"
+                            : "bg-slate-900 text-slate-500"
+                        }`}
+                      >
+                        {item.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
               {/* Active Organ Floating Pill */}
               {selectedOrgan && (
                 <div className="pointer-events-none absolute left-1/2 top-3 z-20 -translate-x-1/2">

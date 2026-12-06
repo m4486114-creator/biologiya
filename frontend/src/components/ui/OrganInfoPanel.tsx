@@ -48,12 +48,20 @@ export function OrganInfoPanel({
     : undefined;
 
   return (
-    <aside
-      aria-label="Organ haqida ma'lumot"
-      className={`fixed inset-y-0 right-0 z-30 w-80 flex-col border-l border-slate-800/80 bg-slate-950/95 backdrop-blur-xl sm:w-96 lg:relative lg:z-30 lg:flex ${
-        isOpen ? "flex" : "hidden"
-      }`}
-    >
+    <>
+      {isOpen && (
+        <div
+          onClick={onClose}
+          aria-hidden="true"
+          className="fixed inset-0 z-20 bg-black/60 backdrop-blur-xs lg:hidden"
+        />
+      )}
+      <aside
+        aria-label="Organ haqida ma'lumot"
+        className={`fixed inset-y-0 right-0 z-30 w-[min(90vw,22rem)] flex-col border-l border-slate-800/80 bg-slate-950/95 backdrop-blur-xl lg:relative lg:z-30 lg:flex lg:w-72 xl:w-96 ${
+          isOpen ? "flex" : "hidden"
+        }`}
+      >
       <div className="flex items-center justify-between border-b border-slate-800/80 px-4 py-3">
         {organ ? (
           <button
@@ -309,7 +317,8 @@ export function OrganInfoPanel({
           )}
         </div>
       )}
-    </aside>
+      </aside>
+    </>
   );
 }
 

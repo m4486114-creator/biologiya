@@ -36,12 +36,20 @@ export function OrganSidebar({
   );
 
   return (
-    <aside
-      aria-label="Organlar ro'yxati"
-      className={`fixed inset-y-0 left-0 z-30 w-72 flex-col border-r border-slate-800/80 bg-slate-950/95 backdrop-blur-xl lg:relative lg:z-30 lg:flex ${
-        isOpen ? "flex" : "hidden"
-      }`}
-    >
+    <>
+      {isOpen && (
+        <div
+          onClick={onClose}
+          aria-hidden="true"
+          className="fixed inset-0 z-20 bg-black/60 backdrop-blur-xs lg:hidden"
+        />
+      )}
+      <aside
+        aria-label="Organlar ro'yxati"
+        className={`fixed inset-y-0 left-0 z-30 w-[min(86vw,18rem)] flex-col border-r border-slate-800/80 bg-slate-950/95 backdrop-blur-xl lg:relative lg:z-30 lg:flex lg:w-64 xl:w-72 ${
+          isOpen ? "flex" : "hidden"
+        }`}
+      >
       <div className="flex items-center justify-between border-b border-slate-800/80 px-4 py-3">
         <div>
           <h2 className="text-sm font-semibold tracking-wide text-slate-100">
@@ -139,7 +147,8 @@ export function OrganSidebar({
           })
         )}
       </div>
-    </aside>
+      </aside>
+    </>
   );
 }
 

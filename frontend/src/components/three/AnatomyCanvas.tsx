@@ -59,9 +59,13 @@ function CameraController({
   onFpsChange?: (fps: number, lowQuality: boolean) => void;
 }) {
   const controlsRef = useRef<OrbitControlsImpl | null>(null);
-  const { camera } = useThree();
+  const { camera, size } = useThree();
   const desiredPosRef = useRef<THREE.Vector3 | null>(null);
   const desiredTargetRef = useRef<THREE.Vector3 | null>(null);
+
+  // Compute responsive camera distance so full body / organ fits cleanly on 320px portrait & wide monitors
+  const aspect = size.width / Math.max(size.height, 1);
+  const portraitScale = aspect < 0.9 ? Math.min(1.5, Math.max(1.05, 0.92 / aspect)) : 1.0;
 
   // FPS sampling
   const frameCountRef = useRef(0);
@@ -73,35 +77,35 @@ function CameraController({
   // Smooth transition when switching between body and organ
   useEffect(() => {
     if (selectedOrganSlug) {
-      desiredPosRef.current = new THREE.Vector3(0, 0.15, 2.1);
+      desiredPosRef.current = new THREE.Vector3(0, 0.15, 2.1 * portraitScale);
       desiredTargetRef.current = new THREE.Vector3(0, 0, 0);
     } else {
-      desiredPosRef.current = new THREE.Vector3(0, 0.12, 2.45);
+      desiredPosRef.current = new THREE.Vector3(0, 0.12, 2.45 * portraitScale);
       desiredTargetRef.current = new THREE.Vector3(0, 0, 0);
     }
-  }, [selectedOrganSlug]);
+  }, [selectedOrganSlug, portraitScale]);
 
   // Reset View
   useEffect(() => {
     if (resetTick === 0) return;
     desiredPosRef.current = selectedOrgan
-      ? new THREE.Vector3(0, 0.15, 2.1)
-      : new THREE.Vector3(0, 0.12, 2.45);
+      ? new THREE.Vector3(0, 0.15, 2.1 * portraitScale)
+      : new THREE.Vector3(0, 0.12, 2.45 * portraitScale);
     desiredTargetRef.current = new THREE.Vector3(0, 0, 0);
-  }, [resetTick, selectedOrgan]);
+  }, [resetTick, selectedOrgan, portraitScale]);
 
   // Camera Preset (Front, Back, Left, Right, Top, Bottom)
   useEffect(() => {
     if (!cameraPreset) return;
     const vec = PRESET_VECTORS[cameraPreset.preset];
-    const scale = selectedOrgan ? 0.92 : 1.08;
+    const scale = (selectedOrgan ? 0.92 : 1.08) * portraitScale;
     desiredPosRef.current = new THREE.Vector3(
       vec[0] * scale,
       vec[1] * scale,
       vec[2] * scale,
     );
     desiredTargetRef.current = new THREE.Vector3(0, 0, 0);
-  }, [cameraPreset, selectedOrgan]);
+  }, [cameraPreset, selectedOrgan, portraitScale]);
 
   // Zoom In / Out buttons
   useEffect(() => {
@@ -178,6 +182,9 @@ function CameraController({
 export function AnatomyCanvas(props: AnatomyCanvasProps) {
   const [lowQuality, setLowQuality] = useState(false);
   const [canvasKey, setCanvasKey] = useState(0);
+  const [isMobileDevice] = useState(() =>
+    typeof window !== "undefined" ? window.innerWidth < 768 : false,
+  );
 
   return (
     <div
@@ -187,7 +194,7 @@ export function AnatomyCanvas(props: AnatomyCanvasProps) {
       <CanvasErrorBoundary onReset={() => setCanvasKey((k) => k + 1)}>
         <Canvas
           key={canvasKey}
-          dpr={lowQuality ? [1, 1] : [1, 1.75]}
+          dpr={lowQuality ? [1, 1] : isMobileDevice ? [1, 1.25] : [1, 1.75]}
           camera={{ position: [0, 0.12, 2.45], fov: 42, near: 0.05, far: 40 }}
           gl={{ antialias: !lowQuality, powerPreference: "high-performance" }}
           style={{ width: "100%", height: "100%" }}

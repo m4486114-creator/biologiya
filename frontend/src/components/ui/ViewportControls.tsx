@@ -50,15 +50,15 @@ export function ViewportControls({
   onSelectPreset,
 }: ViewportControlsProps) {
   return (
-    <div className="pointer-events-none absolute inset-x-0 bottom-4 z-20 flex flex-col items-center gap-2 px-3">
+    <div className="pointer-events-none absolute inset-x-0 bottom-2 z-20 flex flex-col items-center gap-1.5 px-2 sm:bottom-4 sm:gap-2 sm:px-3">
       {/* Camera angle presets */}
-      <div className="pointer-events-auto flex flex-wrap items-center justify-center gap-1 rounded-xl border border-slate-800/90 bg-slate-950/85 px-2 py-1 backdrop-blur-md">
+      <div className="pointer-events-auto flex max-w-[calc(100vw-1rem)] flex-wrap items-center justify-center gap-0.5 rounded-xl border border-slate-800/90 bg-slate-950/85 px-1.5 py-1 backdrop-blur-md sm:gap-1 sm:px-2">
         {PRESETS.map((p) => (
           <button
             key={p.id}
             type="button"
             onClick={() => onSelectPreset(p.id)}
-            className="rounded-lg px-2 py-1 text-[11px] font-medium text-slate-300 transition hover:bg-slate-800 hover:text-white"
+            className="min-h-[30px] rounded-lg px-2 py-1 text-[11px] font-medium text-slate-300 transition hover:bg-slate-800 hover:text-white"
           >
             {p.label}
           </button>
@@ -66,7 +66,7 @@ export function ViewportControls({
       </div>
 
       {/* Primary unified rotation / zoom / animation bar */}
-      <div className="pointer-events-auto flex flex-wrap items-center justify-center gap-1.5 rounded-2xl border border-slate-800/90 bg-slate-950/90 p-1.5 shadow-2xl backdrop-blur-xl">
+      <div className="pointer-events-auto flex max-w-[calc(100vw-1rem)] flex-wrap items-center justify-center gap-1 rounded-2xl border border-slate-800/90 bg-slate-950/90 p-1 shadow-2xl backdrop-blur-xl sm:gap-1.5 sm:p-1.5">
         <button
           type="button"
           data-testid="ctrl-auto-rotate"
