@@ -1,4 +1,4 @@
-import type { AnatomySystem, Organ } from "@/types/anatomy";
+import type { AnatomySystem, Bone, Organ } from "@/types/anatomy";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "";
 
@@ -35,3 +35,17 @@ export function fetchOrganBySlug(slug: string): Promise<Organ> {
   return fetchJson<Organ>(`/api/organs/${encodeURIComponent(slug)}`);
 }
 
+export function fetchBones(params?: {
+  group?: string;
+  search?: string;
+}): Promise<Bone[]> {
+  const sp = new URLSearchParams();
+  if (params?.group && params.group !== "all") {
+    sp.set("group", params.group);
+  }
+  if (params?.search?.trim()) {
+    sp.set("search", params.search.trim());
+  }
+  const qs = sp.toString();
+  return fetchJson<Bone[]>(`/api/bones${qs ? `?${qs}` : ""}`);
+}

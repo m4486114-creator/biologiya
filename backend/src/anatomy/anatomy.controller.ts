@@ -42,5 +42,17 @@ export class AnatomyController {
   createOrgan(@Body() dto: CreateOrganDto) {
     return this.anatomyService.createOrgan(dto);
   }
-}
 
+  @Get('bones')
+  findAllBones(
+    @Query('group') group?: string,
+    @Query('search') search?: string,
+  ) {
+    return this.anatomyService.findAllBones({ group, search });
+  }
+
+  @Get('bones/:slug')
+  findBoneBySlug(@Param('slug') slug: string) {
+    return this.anatomyService.findBoneBySlug(slug);
+  }
+}

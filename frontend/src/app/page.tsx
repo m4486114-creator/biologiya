@@ -13,9 +13,10 @@ import { AnatomyCanvas } from "@/components/three/AnatomyCanvas";
 import { OrganInfoPanel } from "@/components/ui/OrganInfoPanel";
 import { OrganSidebar } from "@/components/ui/OrganSidebar";
 import { ViewportControls } from "@/components/ui/ViewportControls";
-import { fetchOrgans, fetchSystems } from "@/lib/api";
+import { fetchBones, fetchOrgans, fetchSystems } from "@/lib/api";
 import type {
   AnatomySystem,
+  Bone,
   CameraPreset,
   InternalPart,
   LayerKey,
@@ -29,18 +30,24 @@ const LAYER_ITEMS: { key: LayerKey; label: string }[] = [
   { key: "skeleton", label: "Skelet" },
   { key: "vessels", label: "Qon tomirlar" },
   { key: "nerves", label: "Asab" },
+  { key: "lymph", label: "Limfa" },
   { key: "organs", label: "Organlar" },
 ];
 
 export default function AnatomyLabPage() {
   const [systems, setSystems] = useState<AnatomySystem[]>([]);
   const [organs, setOrgans] = useState<Organ[]>([]);
+  const [bones, setBones] = useState<Bone[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedSystem, setSelectedSystem] = useState("all");
+  const [selectedSystemSlug, setSelectedSystemSlug] = useState<string | null>(
+    null,
+  );
   const [selectedOrgan, setSelectedOrgan] = useState<Organ | null>(null);
+  const [selectedBone, setSelectedBone] = useState<Bone | null>(null);
   const [selectedPart, setSelectedPart] = useState<InternalPart | null>(null);
 
   const [layers, setLayers] = useState<LayerVisibility>({
@@ -49,10 +56,10 @@ export default function AnatomyLabPage() {
     skeleton: true,
     vessels: true,
     nerves: true,
+    lymph: true,
     organs: true,
   });
 
-  // Rotation & animation state (preserved smoothly across organ switches)
   const [autoRotate, setAutoRotate] = useState(true);
   const [isAnimationPlaying, setIsAnimationPlaying] = useState(true);
   const [replayToken, setReplayToken] = useState(0);
@@ -71,7 +78,6 @@ export default function AnatomyLabPage() {
     low: false,
   });
 
-  // Mobile/tablet drawers
   const [leftOpen, setLeftOpen] = useState(false);
   const [rightOpen, setRightOpen] = useState(false);
 
@@ -79,12 +85,14 @@ export default function AnatomyLabPage() {
     if (showSpinner) setLoading(true);
     setError(null);
     try {
-      const [sysData, orgData] = await Promise.all([
+      const [sysData, orgData, boneData] = await Promise.all([
         fetchSystems(),
         fetchOrgans(),
+        fetchBones(),
       ]);
       setSystems(sysData);
       setOrgans(orgData);
+      setBones(boneData);
     } catch (err) {
       setError(
         err instanceof Error
@@ -98,11 +106,12 @@ export default function AnatomyLabPage() {
 
   useEffect(() => {
     let active = true;
-    Promise.all([fetchSystems(), fetchOrgans()])
-      .then(([sysData, orgData]) => {
+    Promise.all([fetchSystems(), fetchOrgans(), fetchBones()])
+      .then(([sysData, orgData, boneData]) => {
         if (!active) return;
         setSystems(sysData);
         setOrgans(orgData);
+        setBones(boneData);
         setError(null);
       })
       .catch((err) => {
@@ -138,10 +147,76 @@ export default function AnatomyLabPage() {
 
   const handleSelectOrgan = useCallback((organ: Organ) => {
     setSelectedOrgan(organ);
+    setSelectedBone(null);
     setSelectedPart(null);
     setAutoRotate(true);
     setIsAnimationPlaying(true);
     setRightOpen(true);
+  }, []);
+
+  const handleSelectBone = useCallback((bone: Bone) => {
+    setSelectedBone(bone);
+    setSelectedOrgan(null);
+    setSelectedPart(null);
+    setAutoRotate(true);
+    setRightOpen(true);
+  }, []);
+
+  const handleSelectSystemCard = useCallback((sys: AnatomySystem) => {
+    setSelectedSystemSlug(sys.slug);
+    setSelectedOrgan(null);
+    setSelectedBone(null);
+    if (sys.slug === "skeletal") {
+      setLayers({
+        skin: false,
+        muscles: false,
+        skeleton: true,
+        vessels: false,
+        nerves: false,
+        lymph: false,
+        organs: false,
+      });
+    } else if (sys.slug === "muscular") {
+      setLayers({
+        skin: false,
+        muscles: true,
+        skeleton: true,
+        vessels: false,
+        nerves: false,
+        lymph: false,
+        organs: false,
+      });
+    } else if (sys.slug === "nervous") {
+      setLayers({
+        skin: false,
+        muscles: false,
+        skeleton: true,
+        vessels: false,
+        nerves: true,
+        lymph: false,
+        organs: true,
+      });
+    } else if (sys.slug === "lymphatic") {
+      setLayers({
+        skin: false,
+        muscles: false,
+        skeleton: true,
+        vessels: false,
+        nerves: false,
+        lymph: true,
+        organs: true,
+      });
+    } else {
+      setLayers({
+        skin: true,
+        muscles: true,
+        skeleton: true,
+        vessels: true,
+        nerves: true,
+        lymph: true,
+        organs: true,
+      });
+    }
   }, []);
 
   const handleSelectOrganBySlug = useCallback(
@@ -156,6 +231,7 @@ export default function AnatomyLabPage() {
 
   const handleBackToBody = useCallback(() => {
     setSelectedOrgan(null);
+    setSelectedBone(null);
     setSelectedPart(null);
     setResetTick((t) => t + 1);
   }, []);
@@ -164,7 +240,6 @@ export default function AnatomyLabPage() {
     setLayers((prev) => ({ ...prev, [key]: !prev[key] }));
   };
 
-  // Keyboard navigation (+ / - zoom, R reset, Space pause/play, Escape close/back)
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement | null)?.tagName;
@@ -189,44 +264,44 @@ export default function AnatomyLabPage() {
       } else if (e.key === "Escape") {
         if (leftOpen) setLeftOpen(false);
         else if (rightOpen) setRightOpen(false);
-        else if (selectedOrgan) handleBackToBody();
+        else if (selectedOrgan || selectedBone) handleBackToBody();
       }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [selectedOrgan, leftOpen, rightOpen, handleBackToBody]);
+  }, [selectedOrgan, selectedBone, leftOpen, rightOpen, handleBackToBody]);
 
   return (
     <div
       style={{ height: "100dvh", width: "100vw" }}
-      className="flex h-dvh w-screen flex-col overflow-hidden bg-slate-950"
+      className="flex h-dvh w-screen flex-col overflow-hidden bg-[#050a14]"
     >
-      {/* Minimal Top Bar */}
-      <header className="relative z-20 flex items-center justify-between gap-2 border-b border-slate-800/80 bg-slate-950/90 px-2.5 py-2 backdrop-blur-xl sm:px-4">
+      {/* Top Bar */}
+      <header className="relative z-20 flex items-center justify-between gap-2 border-b border-cyan-500/20 bg-[#070d1a]/95 px-2.5 py-2 backdrop-blur-xl sm:px-4">
         <div className="flex min-w-0 items-center gap-2">
           <button
             type="button"
             onClick={() => setLeftOpen(true)}
             aria-label="Organlar ro'yxatini ochish"
-            className="inline-flex min-h-[34px] shrink-0 items-center gap-1 rounded-lg bg-slate-900 px-2.5 py-1.5 text-xs font-medium text-slate-200 ring-1 ring-slate-800 lg:hidden"
+            className="inline-flex min-h-[34px] shrink-0 items-center gap-1 rounded-lg bg-slate-900 px-2.5 py-1.5 text-xs font-medium text-cyan-200 ring-1 ring-cyan-500/30 lg:hidden"
           >
-            <List className="h-3.5 w-3.5 text-sky-400" />
-            <span className="hidden xs:inline sm:inline">Organlar</span>
+            <List className="h-3.5 w-3.5 text-cyan-400" />
+            <span className="hidden sm:inline">Organlar</span>
           </button>
 
           <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
-            <div className="h-2 w-2 shrink-0 rounded-full bg-sky-400 shadow-[0_0_10px_#38bdf8] sm:h-2.5 sm:w-2.5" />
-            <h1 className="truncate text-[11px] font-bold tracking-wide text-white sm:text-sm">
-              3D INSON ANATOMIYASI
+            <div className="h-2.5 w-2.5 shrink-0 rounded-full bg-cyan-400 shadow-[0_0_12px_#22d3ee]" />
+            <h1 className="truncate text-[11px] font-bold tracking-wider text-white sm:text-sm">
+              BIOLOGIYA · 3D ANATOMIYA LAB
             </h1>
           </div>
         </div>
 
         {/* Layer toggles (desktop header) */}
-        {!selectedOrgan && (
+        {!selectedOrgan && !selectedBone && (
           <div className="hidden flex-wrap items-center gap-1 lg:flex">
             <span className="mr-1 inline-flex items-center gap-1 text-[11px] text-slate-400">
-              <Layers className="h-3.5 w-3.5 text-sky-400" />
+              <Layers className="h-3.5 w-3.5 text-cyan-400" />
               Qatlamlar:
             </span>
             {LAYER_ITEMS.map((item) => (
@@ -237,7 +312,7 @@ export default function AnatomyLabPage() {
                 onClick={() => toggleLayer(item.key)}
                 className={`rounded-lg px-2 py-1 text-[11px] font-medium transition ${
                   layers[item.key]
-                    ? "bg-sky-500/20 text-sky-300 ring-1 ring-sky-400/40"
+                    ? "bg-cyan-500/20 text-cyan-300 ring-1 ring-cyan-400/40"
                     : "bg-slate-900 text-slate-500 hover:text-slate-300"
                 }`}
               >
@@ -252,7 +327,7 @@ export default function AnatomyLabPage() {
             className={`hidden rounded-md px-2 py-0.5 text-[10px] font-medium sm:inline-block ${
               fpsInfo.low
                 ? "bg-amber-500/15 text-amber-300"
-                : "bg-slate-900 text-slate-400"
+                : "bg-slate-900 text-cyan-300/80"
             }`}
           >
             {fpsInfo.fps} FPS{fpsInfo.low ? " · Moslashgan" : ""}
@@ -262,40 +337,43 @@ export default function AnatomyLabPage() {
             type="button"
             onClick={() => setRightOpen(true)}
             aria-label="Organ ma'lumotlarini ochish"
-            className="inline-flex min-h-[34px] shrink-0 items-center gap-1 rounded-lg bg-slate-900 px-2.5 py-1.5 text-xs font-medium text-slate-200 ring-1 ring-slate-800 lg:hidden"
+            className="inline-flex min-h-[34px] shrink-0 items-center gap-1 rounded-lg bg-slate-900 px-2.5 py-1.5 text-xs font-medium text-cyan-200 ring-1 ring-cyan-500/30 lg:hidden"
           >
-            <BookOpen className="h-3.5 w-3.5 text-sky-400" />
-            <span className="hidden xs:inline sm:inline">Ma’lumot</span>
+            <BookOpen className="h-3.5 w-3.5 text-cyan-400" />
+            <span className="hidden sm:inline">Ma’lumot</span>
           </button>
         </div>
       </header>
 
       {/* Main 3-Column Anatomy Workspace */}
       <div className="relative flex min-h-0 flex-1 overflow-hidden">
-        {/* Left: Organs List */}
         <OrganSidebar
           organs={filteredOrgans}
+          bones={bones}
           systems={systems}
           selectedOrgan={selectedOrgan}
+          selectedBone={selectedBone}
+          selectedSystemSlug={selectedSystemSlug}
           searchQuery={searchQuery}
           selectedSystem={selectedSystem}
           onSearchChange={setSearchQuery}
           onSystemChange={setSelectedSystem}
+          onSelectSystemCard={handleSelectSystemCard}
           onSelectOrgan={handleSelectOrgan}
+          onSelectBone={handleSelectBone}
           isOpen={leftOpen}
           onClose={() => setLeftOpen(false)}
         />
 
-        {/* Center: 3D Viewport */}
         <main
           style={{ position: "relative", zIndex: 0, overflow: "hidden" }}
-          className="relative h-full min-h-0 flex-1 overflow-hidden bg-[radial-gradient(circle_at_center,_#0f1b33_0%,_#070b14_75%)]"
+          className="relative h-full min-h-0 flex-1 overflow-hidden bg-[radial-gradient(circle_at_center,_#0c223d_0%,_#050a14_75%)]"
         >
           {loading ? (
             <div className="flex h-full w-full flex-col items-center justify-center gap-3 text-slate-300">
-              <Loader2 className="h-8 w-8 animate-spin text-sky-400" />
+              <Loader2 className="h-8 w-8 animate-spin text-cyan-400" />
               <p className="text-xs font-medium">
-                Anatomik ma’lumotlar va 3D modellar yuklanmoqda...
+                Anatomik ma’lumotlar (206 suyak, 13 organ) yuklanmoqda...
               </p>
             </div>
           ) : error ? (
@@ -312,7 +390,7 @@ export default function AnatomyLabPage() {
               <button
                 type="button"
                 onClick={() => loadData(true)}
-                className="inline-flex items-center gap-2 rounded-lg bg-sky-500/20 px-4 py-2 text-xs font-medium text-sky-300 ring-1 ring-sky-400/30 hover:bg-sky-500/30"
+                className="inline-flex items-center gap-2 rounded-lg bg-cyan-500/20 px-4 py-2 text-xs font-medium text-cyan-300 ring-1 ring-cyan-400/30 hover:bg-cyan-500/30"
               >
                 <RefreshCw className="h-3.5 w-3.5" />
                 Qayta urinish
@@ -320,10 +398,10 @@ export default function AnatomyLabPage() {
             </div>
           ) : (
             <>
-              {/* Compact Mobile/Tablet Layer Toggles */}
-              {!selectedOrgan && (
+              {/* Mobile/Tablet Layer Toggles */}
+              {!selectedOrgan && !selectedBone && (
                 <div className="pointer-events-none absolute inset-x-0 top-2 z-20 flex justify-center px-2 lg:hidden">
-                  <div className="pointer-events-auto flex max-w-full flex-wrap items-center justify-center gap-1 rounded-xl border border-slate-800/80 bg-slate-950/85 px-2 py-1 backdrop-blur-md">
+                  <div className="pointer-events-auto flex max-w-full flex-wrap items-center justify-center gap-1 rounded-xl border border-cyan-500/20 bg-[#070d1a]/88 px-2 py-1 backdrop-blur-md">
                     {LAYER_ITEMS.map((item) => (
                       <button
                         key={item.key}
@@ -331,7 +409,7 @@ export default function AnatomyLabPage() {
                         onClick={() => toggleLayer(item.key)}
                         className={`rounded-md px-2 py-0.5 text-[10px] font-medium transition ${
                           layers[item.key]
-                            ? "bg-sky-500/20 text-sky-300 ring-1 ring-sky-400/40"
+                            ? "bg-cyan-500/20 text-cyan-300 ring-1 ring-cyan-400/40"
                             : "bg-slate-900 text-slate-500"
                         }`}
                       >
@@ -342,18 +420,18 @@ export default function AnatomyLabPage() {
                 </div>
               )}
 
-              {/* Active Organ Floating Pill */}
-              {selectedOrgan && (
+              {/* Active Organ or Bone Floating Pill */}
+              {(selectedOrgan || selectedBone) && (
                 <div className="pointer-events-none absolute left-1/2 top-3 z-20 -translate-x-1/2">
-                  <div className="pointer-events-auto flex items-center gap-2 rounded-full border border-slate-700/80 bg-slate-950/85 px-4 py-1.5 shadow-xl backdrop-blur-md">
-                    <span className="text-xs font-bold text-white">
-                      {selectedOrgan.nameUz}
+                  <div className="pointer-events-auto flex max-w-[90vw] items-center gap-2 truncate rounded-full border border-cyan-400/40 bg-[#070d1a]/90 px-4 py-1.5 shadow-xl backdrop-blur-md">
+                    <span className="truncate text-xs font-bold text-white">
+                      {selectedOrgan ? selectedOrgan.nameUz : selectedBone?.nameUz}
                     </span>
-                    <span className="text-[11px] italic text-slate-400">
-                      ({selectedOrgan.nameLatin})
+                    <span className="hidden text-[11px] italic text-cyan-300/80 sm:inline">
+                      ({selectedOrgan ? selectedOrgan.nameLatin : selectedBone?.nameLatin})
                     </span>
                     {selectedPart && (
-                      <span className="rounded-full bg-sky-500/20 px-2 py-0.5 text-[11px] font-medium text-sky-300">
+                      <span className="rounded-full bg-cyan-500/20 px-2 py-0.5 text-[11px] font-medium text-cyan-300">
                         {selectedPart.nameUz}
                       </span>
                     )}
@@ -363,10 +441,13 @@ export default function AnatomyLabPage() {
 
               <AnatomyCanvas
                 organs={organs}
+                bones={bones}
                 layers={layers}
                 selectedOrgan={selectedOrgan}
+                selectedBone={selectedBone}
                 selectedPartId={selectedPart?.id ?? null}
                 onSelectOrgan={handleSelectOrgan}
+                onSelectBone={handleSelectBone}
                 onSelectPart={setSelectedPart}
                 autoRotate={autoRotate}
                 onUserInteractionPauseAutoRotate={() => setAutoRotate(false)}
@@ -398,7 +479,7 @@ export default function AnatomyLabPage() {
                   setResetTick((t) => t + 1);
                   setAutoRotate(true);
                 }}
-                hasSelectedOrgan={Boolean(selectedOrgan)}
+                hasSelectedTarget={Boolean(selectedOrgan || selectedBone)}
                 isAnimationPlaying={isAnimationPlaying}
                 onToggleAnimation={() => setIsAnimationPlaying((p) => !p)}
                 onReplayAnimation={() => {
@@ -416,9 +497,9 @@ export default function AnatomyLabPage() {
           )}
         </main>
 
-        {/* Right: Organ Information */}
         <OrganInfoPanel
           organ={selectedOrgan}
+          bone={selectedBone}
           systems={systems}
           allOrgans={organs}
           selectedPart={selectedPart}

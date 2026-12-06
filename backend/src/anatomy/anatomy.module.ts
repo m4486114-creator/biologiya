@@ -6,6 +6,7 @@ import {
   AnatomySystem,
   AnatomySystemSchema,
 } from './schemas/anatomy-system.schema.js';
+import { Bone, BoneSchema } from './schemas/bone.schema.js';
 import { Organ, OrganSchema } from './schemas/organ.schema.js';
 
 @Module({
@@ -13,6 +14,7 @@ import { Organ, OrganSchema } from './schemas/organ.schema.js';
     MongooseModule.forFeature([
       { name: AnatomySystem.name, schema: AnatomySystemSchema },
       { name: Organ.name, schema: OrganSchema },
+      { name: Bone.name, schema: BoneSchema },
     ]),
   ],
   controllers: [AnatomyController],
@@ -20,4 +22,3 @@ import { Organ, OrganSchema } from './schemas/organ.schema.js';
   exports: [AnatomyService],
 })
 export class AnatomyModule {}
-

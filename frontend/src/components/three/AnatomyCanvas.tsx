@@ -6,6 +6,7 @@ import { OrbitControls } from "@react-three/drei";
 import * as THREE from "three";
 import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
 import type {
+  Bone,
   CameraPreset,
   InternalPart,
   LayerVisibility,
@@ -13,14 +14,18 @@ import type {
 } from "@/types/anatomy";
 import { BodyScene } from "./BodyScene";
 import { CanvasErrorBoundary } from "./CanvasErrorBoundary";
+import { FocusedBoneScene } from "./FocusedBoneScene";
 import { FocusedOrganScene } from "./FocusedOrganScene";
 
 interface AnatomyCanvasProps {
   organs: Organ[];
+  bones: Bone[];
   layers: LayerVisibility;
   selectedOrgan: Organ | null;
+  selectedBone: Bone | null;
   selectedPartId: string | null;
   onSelectOrgan: (organ: Organ) => void;
+  onSelectBone: (bone: Bone) => void;
   onSelectPart: (part: InternalPart | null) => void;
   autoRotate: boolean;
   onUserInteractionPauseAutoRotate: () => void;
@@ -42,7 +47,8 @@ const PRESET_VECTORS: Record<CameraPreset, [number, number, number]> = {
 };
 
 function CameraController({
-  selectedOrgan,
+  focusKey,
+  hasFocusTarget,
   autoRotate,
   onUserInteractionPauseAutoRotate,
   zoomCommand,
@@ -50,7 +56,8 @@ function CameraController({
   cameraPreset,
   onFpsChange,
 }: {
-  selectedOrgan: Organ | null;
+  focusKey: string | null;
+  hasFocusTarget: boolean;
   autoRotate: boolean;
   onUserInteractionPauseAutoRotate: () => void;
   zoomCommand: { dir: "in" | "out"; tick: number } | null;
@@ -63,51 +70,44 @@ function CameraController({
   const desiredPosRef = useRef<THREE.Vector3 | null>(null);
   const desiredTargetRef = useRef<THREE.Vector3 | null>(null);
 
-  // Compute responsive camera distance so full body / organ fits cleanly on 320px portrait & wide monitors
   const aspect = size.width / Math.max(size.height, 1);
-  const portraitScale = aspect < 0.9 ? Math.min(1.5, Math.max(1.05, 0.92 / aspect)) : 1.0;
+  const portraitScale =
+    aspect < 0.9 ? Math.min(1.5, Math.max(1.05, 0.92 / aspect)) : 1.0;
 
-  // FPS sampling
   const frameCountRef = useRef(0);
   const elapsedRef = useRef(0);
   const lowQualityRef = useRef(false);
 
-  const selectedOrganSlug = selectedOrgan?.slug ?? null;
-
-  // Smooth transition when switching between body and organ
   useEffect(() => {
-    if (selectedOrganSlug) {
+    if (focusKey) {
       desiredPosRef.current = new THREE.Vector3(0, 0.15, 2.1 * portraitScale);
       desiredTargetRef.current = new THREE.Vector3(0, 0, 0);
     } else {
       desiredPosRef.current = new THREE.Vector3(0, 0.12, 2.45 * portraitScale);
       desiredTargetRef.current = new THREE.Vector3(0, 0, 0);
     }
-  }, [selectedOrganSlug, portraitScale]);
+  }, [focusKey, portraitScale]);
 
-  // Reset View
   useEffect(() => {
     if (resetTick === 0) return;
-    desiredPosRef.current = selectedOrgan
+    desiredPosRef.current = hasFocusTarget
       ? new THREE.Vector3(0, 0.15, 2.1 * portraitScale)
       : new THREE.Vector3(0, 0.12, 2.45 * portraitScale);
     desiredTargetRef.current = new THREE.Vector3(0, 0, 0);
-  }, [resetTick, selectedOrgan, portraitScale]);
+  }, [resetTick, hasFocusTarget, portraitScale]);
 
-  // Camera Preset (Front, Back, Left, Right, Top, Bottom)
   useEffect(() => {
     if (!cameraPreset) return;
     const vec = PRESET_VECTORS[cameraPreset.preset];
-    const scale = (selectedOrgan ? 0.92 : 1.08) * portraitScale;
+    const scale = (hasFocusTarget ? 0.92 : 1.08) * portraitScale;
     desiredPosRef.current = new THREE.Vector3(
       vec[0] * scale,
       vec[1] * scale,
       vec[2] * scale,
     );
     desiredTargetRef.current = new THREE.Vector3(0, 0, 0);
-  }, [cameraPreset, selectedOrgan, portraitScale]);
+  }, [cameraPreset, hasFocusTarget, portraitScale]);
 
-  // Zoom In / Out buttons
   useEffect(() => {
     if (!zoomCommand || !controlsRef.current) return;
     const target = controlsRef.current.target;
@@ -119,7 +119,6 @@ function CameraController({
   }, [zoomCommand, camera]);
 
   useFrame((_, delta) => {
-    // Camera smooth lerp
     if (desiredPosRef.current && controlsRef.current) {
       camera.position.lerp(desiredPosRef.current, Math.min(1, delta * 6.5));
       if (desiredTargetRef.current) {
@@ -135,7 +134,6 @@ function CameraController({
       }
     }
 
-    // FPS monitor
     frameCountRef.current += 1;
     elapsedRef.current += delta;
     if (elapsedRef.current >= 1.2) {
@@ -162,13 +160,12 @@ function CameraController({
       minPolarAngle={0.08}
       maxPolarAngle={Math.PI - 0.08}
       autoRotate={autoRotate}
-      autoRotateSpeed={1.6}
+      autoRotateSpeed={1.45}
       touches={{
         ONE: THREE.TOUCH.ROTATE,
         TWO: THREE.TOUCH.DOLLY_PAN,
       }}
       onStart={() => {
-        // Cancel programmatic camera flight & pause auto-rotate when user drags manually
         desiredPosRef.current = null;
         desiredTargetRef.current = null;
         if (autoRotate) {
@@ -186,6 +183,12 @@ export function AnatomyCanvas(props: AnatomyCanvasProps) {
     typeof window !== "undefined" ? window.innerWidth < 768 : false,
   );
 
+  const focusKey = props.selectedOrgan
+    ? `organ:${props.selectedOrgan.slug}`
+    : props.selectedBone
+      ? `bone:${props.selectedBone.slug}`
+      : null;
+
   return (
     <div
       style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }}
@@ -200,11 +203,11 @@ export function AnatomyCanvas(props: AnatomyCanvasProps) {
           style={{ width: "100%", height: "100%" }}
           className="block h-full w-full touch-none"
         >
-          <color attach="background" args={["#070b14"]} />
-          <hemisphereLight args={["#e0f2fe", "#1e293b", 0.9]} />
+          <color attach="background" args={["#050a14"]} />
+          <hemisphereLight args={["#cffafe", "#0f172a", 0.95]} />
           <ambientLight intensity={0.65} />
           <directionalLight position={[3, 4, 4]} intensity={1.6} color="#ffffff" />
-          <directionalLight position={[-3, 2, -3]} intensity={0.85} color="#7dd3fc" />
+          <directionalLight position={[-3, 2, -3]} intensity={0.85} color="#22d3ee" />
           <directionalLight position={[0, -3, 2]} intensity={0.5} color="#fda4af" />
 
           <Suspense fallback={null}>
@@ -217,18 +220,28 @@ export function AnatomyCanvas(props: AnatomyCanvasProps) {
                 isPlaying={props.isAnimationPlaying}
                 replayToken={props.replayToken}
               />
+            ) : props.selectedBone ? (
+              <FocusedBoneScene
+                key={props.selectedBone.slug}
+                bone={props.selectedBone}
+              />
             ) : (
               <BodyScene
                 organs={props.organs}
+                bones={props.bones}
                 layers={props.layers}
                 selectedOrgan={props.selectedOrgan}
+                selectedBone={props.selectedBone}
                 onSelectOrgan={props.onSelectOrgan}
+                onSelectBone={props.onSelectBone}
+                isAnimationPlaying={props.isAnimationPlaying}
               />
             )}
           </Suspense>
 
           <CameraController
-            selectedOrgan={props.selectedOrgan}
+            focusKey={focusKey}
+            hasFocusTarget={Boolean(props.selectedOrgan || props.selectedBone)}
             autoRotate={props.autoRotate}
             onUserInteractionPauseAutoRotate={
               props.onUserInteractionPauseAutoRotate
@@ -246,4 +259,3 @@ export function AnatomyCanvas(props: AnatomyCanvasProps) {
     </div>
   );
 }
-

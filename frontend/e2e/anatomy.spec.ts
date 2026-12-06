@@ -116,6 +116,19 @@ test.describe("3D Human Anatomy Lab E2E", () => {
     await page.getByTestId("back-to-body-btn").click();
     await expect(page.getByTestId("layer-toggle-skin")).toBeVisible();
 
+    // Verify 206 bones tab and selecting a specific bone (Femur)
+    await page.getByTestId("tab-bones").click();
+    const boneGlb = page.waitForResponse(
+      (res) =>
+        res.url().includes("/assets/models/bones/lower_limb.glb") &&
+        res.status() === 200,
+    );
+    await page.getByTestId("bone-item-femur-right").click();
+    await boneGlb;
+    await expect(page.getByTestId("bone-title-uz")).toContainText("son suyagi");
+    await expect(page.getByTestId("bone-title-latin")).toContainText("Femur");
+    await page.getByTestId("back-to-body-btn").click();
+
     expect(errors).toEqual([]);
   });
 

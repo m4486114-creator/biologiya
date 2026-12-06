@@ -1,0 +1,95 @@
+"use client";
+
+import React, { useEffect, useMemo } from "react";
+import { useGLTF } from "@react-three/drei";
+import * as THREE from "three";
+import type { Bone } from "@/types/anatomy";
+
+interface FocusedBoneSceneProps {
+  bone: Bone;
+}
+
+export function FocusedBoneScene({ bone }: FocusedBoneSceneProps) {
+  const gltf = useGLTF(bone.modelUrl);
+
+  const { sceneClone, normalizedScale, centerOffset } = useMemo(() => {
+    const clone = gltf.scene.clone(true);
+    clone.traverse((child) => {
+      if (child instanceof THREE.Mesh) {
+        if (Array.isArray(child.material)) {
+          child.material = child.material.map((m) => m.clone());
+        } else if (child.material) {
+          child.material = child.material.clone();
+        }
+      }
+    });
+
+    clone.updateMatrixWorld(true);
+    const box = new THREE.Box3().setFromObject(clone);
+    const size = new THREE.Vector3();
+    const center = new THREE.Vector3();
+    box.getSize(size);
+    box.getCenter(center);
+
+    const maxDim = Math.max(size.x, size.y, size.z, 0.01);
+    const scale = 1.45 / maxDim;
+
+    return {
+      sceneClone: clone,
+      normalizedScale: scale,
+      centerOffset: new THREE.Vector3(
+        -center.x * scale,
+        -center.y * scale,
+        -center.z * scale,
+      ),
+    };
+  }, [gltf.scene]);
+
+  useEffect(() => {
+    sceneClone.traverse((child) => {
+      if (child instanceof THREE.Mesh) {
+        const mat = child.material as THREE.MeshStandardMaterial | undefined;
+        if (mat && "emissive" in mat) {
+          const isMatch = child.name.startsWith(bone.meshId);
+          if (isMatch) {
+            mat.emissive.setHex(0x14f1d9);
+            mat.emissiveIntensity = 0.55;
+            mat.opacity = 1.0;
+            mat.transparent = false;
+          } else {
+            mat.emissive.setHex(0x000000);
+            mat.emissiveIntensity = 0.0;
+            mat.opacity = 0.35;
+            mat.transparent = true;
+          }
+        }
+      }
+    });
+  }, [sceneClone, bone.meshId]);
+
+  useEffect(() => {
+    const url = bone.modelUrl;
+    return () => {
+      sceneClone.traverse((child) => {
+        if (child instanceof THREE.Mesh) {
+          if (Array.isArray(child.material)) {
+            child.material.forEach((m) => m.dispose());
+          } else {
+            child.material?.dispose();
+          }
+        }
+      });
+      useGLTF.clear(url);
+    };
+  }, [sceneClone, bone.modelUrl]);
+
+  return (
+    <group
+      position={[centerOffset.x, centerOffset.y, centerOffset.z]}
+      scale={[normalizedScale, normalizedScale, normalizedScale]}
+    >
+      <primitive object={sceneClone} />
+    </group>
+  );
+}
+

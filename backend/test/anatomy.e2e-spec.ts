@@ -39,19 +39,37 @@ describe('Anatomy API & MongoDB (E2E)', () => {
   it('GET /api/health returns ok and seeded counts', async () => {
     const res = await request(app.getHttpServer()).get('/api/health').expect(200);
     expect(res.body.status).toBe('ok');
-    expect(res.body.counts.systems).toBe(9);
+    expect(res.body.counts.systems).toBe(10);
     expect(res.body.counts.organs).toBe(13);
+    expect(res.body.counts.bones).toBe(206);
   });
 
-  it('GET /api/systems returns all 9 anatomical systems', async () => {
+  it('GET /api/systems returns all 10 anatomical systems including lymphatic', async () => {
     const res = await request(app.getHttpServer()).get('/api/systems').expect(200);
     expect(Array.isArray(res.body)).toBe(true);
-    expect(res.body).toHaveLength(9);
+    expect(res.body).toHaveLength(10);
     const slugs = res.body.map((s: { slug: string }) => s.slug);
     expect(slugs).toContain('skeletal');
     expect(slugs).toContain('muscular');
     expect(slugs).toContain('cardiovascular');
     expect(slugs).toContain('nervous');
+    expect(slugs).toContain('lymphatic');
+  });
+
+  it('GET /api/bones returns all 206 adult human bones and filters cleanly', async () => {
+    const res = await request(app.getHttpServer()).get('/api/bones').expect(200);
+    expect(res.body).toHaveLength(206);
+
+    const femur = await request(app.getHttpServer())
+      .get('/api/bones/femur-right')
+      .expect(200);
+    expect(femur.body.nameUz).toContain('son suyagi');
+    expect(femur.body.nameLatin).toContain('Femur');
+
+    const skull = await request(app.getHttpServer())
+      .get('/api/bones?group=skull')
+      .expect(200);
+    expect(skull.body).toHaveLength(29);
   });
 
   it('GET /api/organs returns all 13 organs and all GLB files exist on disk', async () => {

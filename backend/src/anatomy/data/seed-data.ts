@@ -89,6 +89,16 @@ export const SEED_SYSTEMS = [
     colorHex: '#d69f4c',
     modelUrl: '/assets/models/human_body.glb',
   },
+  {
+    slug: 'lymphatic',
+    nameUz: 'Limfa tizimi',
+    nameLatin: 'Systema lymphaticum',
+    descriptionUz:
+      'Limfa tomirlari, limfa tugunlari va taloqdan tashkil topgan bo‘lib, to‘qima suyuqligini muvozanatlashtiradi va organizmning immun himoyasini ta’minlaydi.',
+    layerOrder: 4,
+    colorHex: '#34d399',
+    modelUrl: '/assets/models/human_body.glb',
+  },
 ];
 
 export const SEED_ORGANS = [

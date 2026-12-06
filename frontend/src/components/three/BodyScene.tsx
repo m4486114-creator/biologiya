@@ -1,16 +1,20 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
-import { ThreeEvent } from "@react-three/fiber";
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import { ThreeEvent, useFrame } from "@react-three/fiber";
 import { useGLTF } from "@react-three/drei";
 import * as THREE from "three";
-import type { LayerVisibility, Organ } from "@/types/anatomy";
+import type { Bone, LayerVisibility, Organ } from "@/types/anatomy";
 
 interface BodySceneProps {
   organs: Organ[];
+  bones: Bone[];
   layers: LayerVisibility;
   selectedOrgan: Organ | null;
+  selectedBone: Bone | null;
   onSelectOrgan: (organ: Organ) => void;
+  onSelectBone: (bone: Bone) => void;
+  isAnimationPlaying: boolean;
 }
 
 function resolveOrganFromObject(
@@ -27,12 +31,31 @@ function resolveOrganFromObject(
   return null;
 }
 
+function resolveBoneFromObject(
+  obj: THREE.Object3D | null,
+  bones: Bone[],
+): Bone | null {
+  let curr: THREE.Object3D | null = obj;
+  while (curr) {
+    if (curr.name && curr.name.startsWith("Skeleton_")) {
+      const exact = bones.find((b) => curr!.name.startsWith(b.meshId));
+      if (exact) return exact;
+      const prefix = curr.name.split("_").slice(0, 2).join("_");
+      const byPrefix = bones.find((b) => b.meshId.startsWith(prefix));
+      if (byPrefix) return byPrefix;
+    }
+    curr = curr.parent;
+  }
+  return null;
+}
+
 function classifyLayer(name: string): keyof LayerVisibility | null {
   if (name.startsWith("Skin_")) return "skin";
   if (name.startsWith("Muscle_")) return "muscles";
   if (name.startsWith("Skeleton_")) return "skeleton";
   if (name.startsWith("Vessel_")) return "vessels";
   if (name.startsWith("Nerve_")) return "nerves";
+  if (name.startsWith("Lymph_")) return "lymph";
   if (
     name.startsWith("Organ_") ||
     name.startsWith("Brain_") ||
@@ -56,12 +79,21 @@ function classifyLayer(name: string): keyof LayerVisibility | null {
 
 export function BodyScene({
   organs,
+  bones,
   layers,
   selectedOrgan,
+  selectedBone,
   onSelectOrgan,
+  onSelectBone,
+  isAnimationPlaying,
 }: BodySceneProps) {
   const gltf = useGLTF("/assets/models/human_body.glb");
-  const [hoveredSlug, setHoveredSlug] = useState<string | null>(null);
+  const [hoveredName, setHoveredName] = useState<string | null>(null);
+  const animRefs = useRef<{
+    heart: THREE.Object3D | null;
+    lungs: THREE.Object3D | null;
+    nerves: THREE.Mesh[];
+  }>({ heart: null, lungs: null, nerves: [] });
 
   const organsByMeshId = useMemo(() => {
     const map = new Map<string, Organ>();
@@ -71,7 +103,6 @@ export function BodyScene({
     return map;
   }, [organs]);
 
-  // Clone scene with independent materials so highlights/layer opacity don't mutate shared cache
   const sceneClone = useMemo(() => {
     const clone = gltf.scene.clone(true);
     clone.traverse((child) => {
@@ -89,6 +120,18 @@ export function BodyScene({
   }, [gltf.scene]);
 
   useEffect(() => {
+    let heartObj: THREE.Object3D | null = null;
+    let lungsObj: THREE.Object3D | null = null;
+    const nerveMeshes: THREE.Mesh[] = [];
+    sceneClone.traverse((child) => {
+      if (child.name === "Organ_Heart") heartObj = child;
+      if (child.name === "Organ_Lungs") lungsObj = child;
+      if (child instanceof THREE.Mesh && child.name.startsWith("Nerve_")) {
+        nerveMeshes.push(child);
+      }
+    });
+    animRefs.current = { heart: heartObj, lungs: lungsObj, nerves: nerveMeshes };
+
     return () => {
       sceneClone.traverse((child) => {
         if (child instanceof THREE.Mesh) {
@@ -102,7 +145,7 @@ export function BodyScene({
     };
   }, [sceneClone]);
 
-  // Apply layer visibility & organ hover/selected highlight
+  // Apply layer visibility & hover/selection highlight
   useEffect(() => {
     sceneClone.traverse((child) => {
       const layer = classifyLayer(child.name);
@@ -111,14 +154,23 @@ export function BodyScene({
       }
 
       if (child instanceof THREE.Mesh) {
-        const owner = resolveOrganFromObject(child, organsByMeshId);
+        const ownerOrgan = resolveOrganFromObject(child, organsByMeshId);
         const mat = child.material as THREE.MeshStandardMaterial | undefined;
         if (mat && "emissive" in mat) {
-          if (owner && selectedOrgan?.slug === owner.slug) {
-            mat.emissive.setHex(0x38bdf8);
+          if (ownerOrgan && selectedOrgan?.slug === ownerOrgan.slug) {
+            mat.emissive.setHex(0x14f1d9);
             mat.emissiveIntensity = 0.55;
-          } else if (owner && hoveredSlug === owner.slug) {
-            mat.emissive.setHex(0xfbbf24);
+          } else if (
+            selectedBone &&
+            child.name.startsWith(selectedBone.meshId)
+          ) {
+            mat.emissive.setHex(0x14f1d9);
+            mat.emissiveIntensity = 0.6;
+          } else if (ownerOrgan && hoveredName === ownerOrgan.slug) {
+            mat.emissive.setHex(0x38bdf8);
+            mat.emissiveIntensity = 0.45;
+          } else if (hoveredName && child.name === hoveredName) {
+            mat.emissive.setHex(0x38bdf8);
             mat.emissiveIntensity = 0.4;
           } else {
             mat.emissive.setHex(0x000000);
@@ -127,20 +179,58 @@ export function BodyScene({
         }
       }
     });
-  }, [sceneClone, layers, hoveredSlug, selectedOrgan, organsByMeshId]);
+  }, [
+    sceneClone,
+    layers,
+    hoveredName,
+    selectedOrgan,
+    selectedBone,
+    organsByMeshId,
+  ]);
 
   useEffect(() => {
-    document.body.style.cursor = hoveredSlug ? "pointer" : "auto";
+    document.body.style.cursor = hoveredName ? "pointer" : "auto";
     return () => {
       document.body.style.cursor = "auto";
     };
-  }, [hoveredSlug]);
+  }, [hoveredName]);
+
+  // Subtle biological animations on full body (heartbeat, breathing, nerve impulse)
+  useFrame(({ clock }) => {
+    if (!isAnimationPlaying) return;
+    const t = clock.getElapsedTime();
+    if (animRefs.current.heart) {
+      const beat = 1 + 0.06 * Math.pow(Math.max(0, Math.sin(t * 4.2)), 4);
+      animRefs.current.heart.scale.setScalar(beat);
+    }
+    if (animRefs.current.lungs) {
+      const breath = 1 + 0.035 * Math.sin(t * 1.6);
+      animRefs.current.lungs.scale.set(breath, 1 + 0.02 * Math.sin(t * 1.6), breath);
+    }
+    if (layers.nerves && animRefs.current.nerves.length > 0) {
+      const lum = 0.22 + 0.18 * (0.5 + 0.5 * Math.sin(t * 3.5));
+      for (const m of animRefs.current.nerves) {
+        if (hoveredName !== m.name && !Array.isArray(m.material)) {
+          const mat = m.material as THREE.MeshStandardMaterial;
+          if ("emissive" in mat) {
+            mat.emissive.setHSL(0.13, 0.95, lum);
+          }
+        }
+      }
+    }
+  });
 
   const handleClick = (e: ThreeEvent<MouseEvent>) => {
     const organ = resolveOrganFromObject(e.object, organsByMeshId);
     if (organ) {
       e.stopPropagation();
       onSelectOrgan(organ);
+      return;
+    }
+    const bone = resolveBoneFromObject(e.object, bones);
+    if (bone) {
+      e.stopPropagation();
+      onSelectBone(bone);
     }
   };
 
@@ -148,10 +238,15 @@ export function BodyScene({
     const organ = resolveOrganFromObject(e.object, organsByMeshId);
     if (organ) {
       e.stopPropagation();
-      if (hoveredSlug !== organ.slug) setHoveredSlug(organ.slug);
-    } else if (hoveredSlug !== null) {
-      setHoveredSlug(null);
+      if (hoveredName !== organ.slug) setHoveredName(organ.slug);
+      return;
     }
+    if (e.object.name.startsWith("Skeleton_")) {
+      e.stopPropagation();
+      if (hoveredName !== e.object.name) setHoveredName(e.object.name);
+      return;
+    }
+    if (hoveredName !== null) setHoveredName(null);
   };
 
   return (
@@ -160,11 +255,10 @@ export function BodyScene({
         object={sceneClone}
         onClick={handleClick}
         onPointerMove={handlePointerMove}
-        onPointerOut={() => setHoveredSlug(null)}
+        onPointerOut={() => setHoveredName(null)}
       />
     </group>
   );
 }
 
 useGLTF.preload("/assets/models/human_body.glb");
-

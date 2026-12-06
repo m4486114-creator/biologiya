@@ -39,6 +39,22 @@ export interface Organ {
   order: number;
 }
 
+export interface Bone {
+  slug: string;
+  groupSlug: string;
+  groupNameUz: string;
+  meshId: string;
+  nameUz: string;
+  nameLatin: string;
+  side: string;
+  locationUz: string;
+  functionUz: string;
+  structureUz: string;
+  articulationsUz: string;
+  modelUrl: string;
+  order: number;
+}
+
 export interface AnatomySystem {
   slug: string;
   nameUz: string;
@@ -55,9 +71,9 @@ export type LayerKey =
   | "skeleton"
   | "vessels"
   | "nerves"
+  | "lymph"
   | "organs";
 
 export type LayerVisibility = Record<LayerKey, boolean>;
 
 export type CameraPreset = "front" | "back" | "left" | "right" | "top" | "bottom";
-
