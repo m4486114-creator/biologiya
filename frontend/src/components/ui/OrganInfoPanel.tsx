@@ -1,0 +1,315 @@
+"use client";
+
+import React from "react";
+import {
+  Activity,
+  ArrowLeft,
+  Info,
+  Layers,
+  Link2,
+  MapPin,
+  Pause,
+  Play,
+  RotateCcw,
+  X,
+} from "lucide-react";
+import type { AnatomySystem, InternalPart, Organ } from "@/types/anatomy";
+
+interface OrganInfoPanelProps {
+  organ: Organ | null;
+  systems: AnatomySystem[];
+  allOrgans: Organ[];
+  selectedPart: InternalPart | null;
+  onSelectPart: (part: InternalPart | null) => void;
+  onSelectOrganBySlug: (slug: string) => void;
+  onBackToBody: () => void;
+  isAnimationPlaying: boolean;
+  onToggleAnimation: () => void;
+  onReplayAnimation: () => void;
+  isOpen: boolean;
+  onClose: () => void;
+}
+
+export function OrganInfoPanel({
+  organ,
+  systems,
+  selectedPart,
+  onSelectPart,
+  onSelectOrganBySlug,
+  onBackToBody,
+  isAnimationPlaying,
+  onToggleAnimation,
+  onReplayAnimation,
+  isOpen,
+  onClose,
+}: OrganInfoPanelProps) {
+  const system = organ
+    ? systems.find((s) => s.slug === organ.systemSlug)
+    : undefined;
+
+  return (
+    <aside
+      aria-label="Organ haqida ma'lumot"
+      className={`fixed inset-y-0 right-0 z-30 w-80 flex-col border-l border-slate-800/80 bg-slate-950/95 backdrop-blur-xl sm:w-96 lg:relative lg:z-30 lg:flex ${
+        isOpen ? "flex" : "hidden"
+      }`}
+    >
+      <div className="flex items-center justify-between border-b border-slate-800/80 px-4 py-3">
+        {organ ? (
+          <button
+            type="button"
+            data-testid="back-to-body-btn"
+            onClick={onBackToBody}
+            className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-2.5 py-1.5 text-xs font-medium text-slate-200 ring-1 ring-slate-700/80 transition hover:bg-slate-800"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" />
+            To‘liq tanaga qaytish
+          </button>
+        ) : (
+          <div className="flex items-center gap-2 text-xs font-semibold text-slate-200">
+            <Info className="h-4 w-4 text-sky-400" />
+            Anatomiya Ma’lumotnomasi
+          </div>
+        )}
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="Ma'lumot panelini yopish"
+          className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 hover:text-slate-100 lg:hidden"
+        >
+          <X className="h-4 w-4" />
+        </button>
+      </div>
+
+      {!organ ? (
+        <div className="flex-1 space-y-4 overflow-y-auto p-4 text-xs text-slate-300">
+          <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-4">
+            <h3 className="text-sm font-semibold text-white">
+              3D Inson Anatomiyasi Laboratoriyasi
+            </h3>
+            <p className="mt-2 leading-relaxed text-slate-400">
+              Chap ro‘yxatdan yoki markazdagi 3D inson tanasidan istalgan organni
+              tanlang. Kamera o‘sha organga yaqinlashadi va uning ichki tuzilishi
+              hamda fiziologik animatsiyasi ochiladi.
+            </p>
+          </div>
+
+          <div className="space-y-2">
+            <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+              <Layers className="h-3.5 w-3.5 text-sky-400" />
+              Qatlamlar va tizimlar
+            </div>
+            <div className="space-y-2">
+              {systems.map((sys) => (
+                <div
+                  key={sys.slug}
+                  className="rounded-xl border border-slate-800/80 bg-slate-900/40 p-3"
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="font-semibold text-slate-100">
+                      {sys.nameUz}
+                    </span>
+                    <span
+                      className="h-2.5 w-2.5 rounded-full"
+                      style={{ backgroundColor: sys.colorHex }}
+                    />
+                  </div>
+                  <div className="text-[11px] italic text-slate-400">
+                    {sys.nameLatin}
+                  </div>
+                  <p className="mt-1 text-[11px] leading-relaxed text-slate-400">
+                    {sys.descriptionUz}
+                  </p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      ) : (
+        <div className="flex-1 space-y-4 overflow-y-auto p-4 text-xs">
+          {/* Header */}
+          <div className="space-y-1.5">
+            {system && (
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-sky-500/15 px-2.5 py-0.5 text-[11px] font-medium text-sky-300 ring-1 ring-sky-400/30">
+                <span
+                  className="h-1.5 w-1.5 rounded-full"
+                  style={{ backgroundColor: system.colorHex }}
+                />
+                {system.nameUz}
+              </span>
+            )}
+            <h2
+              data-testid="organ-title-uz"
+              className="text-xl font-bold text-white"
+            >
+              {organ.nameUz}
+            </h2>
+            <p
+              data-testid="organ-title-latin"
+              className="text-xs italic text-slate-400"
+            >
+              {organ.nameLatin}
+            </p>
+          </div>
+
+          {/* Animation card */}
+          <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-3 space-y-2">
+            <div className="flex items-center justify-between">
+              <span className="inline-flex items-center gap-1.5 font-semibold text-slate-200">
+                <Activity className="h-3.5 w-3.5 text-emerald-400" />
+                Fiziologik animatsiya
+              </span>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  data-testid="panel-anim-toggle"
+                  onClick={onToggleAnimation}
+                  className="inline-flex items-center gap-1 rounded-md bg-emerald-500/20 px-2 py-1 text-[11px] font-medium text-emerald-300 ring-1 ring-emerald-400/30 hover:bg-emerald-500/30"
+                >
+                  {isAnimationPlaying ? (
+                    <>
+                      <Pause className="h-3 w-3" /> Pause
+                    </>
+                  ) : (
+                    <>
+                      <Play className="h-3 w-3" /> Play
+                    </>
+                  )}
+                </button>
+                <button
+                  type="button"
+                  data-testid="panel-anim-replay"
+                  onClick={onReplayAnimation}
+                  title="Qaytadan boshlash"
+                  className="rounded-md bg-slate-800 p-1 text-slate-300 hover:bg-slate-700"
+                >
+                  <RotateCcw className="h-3 w-3" />
+                </button>
+              </div>
+            </div>
+            <p className="text-[11px] leading-relaxed text-slate-400">
+              {organ.animationDescriptionUz}
+            </p>
+          </div>
+
+          {/* Internal Parts (interactive) */}
+          <div className="space-y-2">
+            <div className="flex items-center justify-between">
+              <h3 className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                Ichki qismlar ({organ.internalParts.length})
+              </h3>
+              {selectedPart && (
+                <button
+                  type="button"
+                  onClick={() => onSelectPart(null)}
+                  className="text-[11px] text-sky-400 hover:underline"
+                >
+                  Ajratishni tozalash
+                </button>
+              )}
+            </div>
+            <div className="space-y-1.5">
+              {organ.internalParts.map((part) => {
+                const active = selectedPart?.id === part.id;
+                return (
+                  <button
+                    key={part.id}
+                    type="button"
+                    data-testid={`internal-part-${part.id}`}
+                    onClick={() => onSelectPart(active ? null : part)}
+                    className={`w-full rounded-xl border p-2.5 text-left transition ${
+                      active
+                        ? "border-sky-400/60 bg-sky-500/15"
+                        : "border-slate-800/80 bg-slate-900/50 hover:border-slate-700 hover:bg-slate-900"
+                    }`}
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="font-semibold text-slate-100">
+                        {part.nameUz}
+                      </span>
+                      <span className="text-[10px] italic text-slate-400">
+                        {part.nameLatin}
+                      </span>
+                    </div>
+                    <p className="mt-1 text-[11px] text-slate-400">
+                      {part.descriptionUz}
+                    </p>
+                    <p className="mt-1 text-[11px] text-sky-300/90">
+                      Vazifasi: {part.functionUz}
+                    </p>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Anatomical details */}
+          <div className="space-y-2.5">
+            <div className="rounded-xl border border-slate-800/80 bg-slate-900/40 p-3">
+              <div className="flex items-center gap-1.5 font-semibold text-slate-200">
+                <MapPin className="h-3.5 w-3.5 text-amber-400" />
+                Qayerda joylashganligi
+              </div>
+              <p className="mt-1 leading-relaxed text-slate-300">
+                {organ.locationUz}
+              </p>
+            </div>
+
+            <div className="rounded-xl border border-slate-800/80 bg-slate-900/40 p-3">
+              <div className="font-semibold text-slate-200">Vazifasi</div>
+              <p className="mt-1 leading-relaxed text-slate-300">
+                {organ.functionUz}
+              </p>
+            </div>
+
+            <div className="rounded-xl border border-slate-800/80 bg-slate-900/40 p-3">
+              <div className="font-semibold text-slate-200">
+                Qanday ishlashi
+              </div>
+              <p className="mt-1 leading-relaxed text-slate-300">
+                {organ.howItWorksUz}
+              </p>
+            </div>
+
+            <div className="rounded-xl border border-slate-800/80 bg-slate-900/40 p-3">
+              <div className="font-semibold text-slate-200">
+                Nimalardan tashkil topganligi
+              </div>
+              <p className="mt-1 leading-relaxed text-slate-300">
+                {organ.compositionUz}
+              </p>
+            </div>
+          </div>
+
+          {/* Connections */}
+          {organ.connectionsUz.length > 0 && (
+            <div className="space-y-2 pb-4">
+              <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                <Link2 className="h-3.5 w-3.5 text-sky-400" />
+                Boshqa organlar bilan aloqasi
+              </div>
+              <div className="space-y-1.5">
+                {organ.connectionsUz.map((conn) => (
+                  <button
+                    key={conn.targetSlug}
+                    type="button"
+                    onClick={() => onSelectOrganBySlug(conn.targetSlug)}
+                    className="w-full rounded-xl border border-slate-800/80 bg-slate-900/40 p-2.5 text-left transition hover:border-sky-500/40 hover:bg-slate-900"
+                  >
+                    <div className="font-semibold text-sky-300">
+                      → {conn.targetNameUz}
+                    </div>
+                    <p className="mt-0.5 text-[11px] text-slate-400">
+                      {conn.relationUz}
+                    </p>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+    </aside>
+  );
+}
+

@@ -1,0 +1,37 @@
+# Dependencies
+node_modules/
+.pnp
+.pnp.js
+
+# Build outputs
+dist/
+.next/
+out/
+build/
+
+# Environment & Secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Local database & caches
+.mongodb-data/
+.cache/
+*.tsbuildinfo
+
+# Test artifacts
+coverage/
+test-results/
+playwright-report/
+playwright/.cache/
+
+# Cloned reference repos & temp files
+mcp-for-blender/
+BLENDER_REPO_README.md
+*.log
+*.bak
+.DS_Store
+Thumbs.db
+
