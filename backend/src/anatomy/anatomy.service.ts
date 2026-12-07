@@ -23,6 +23,12 @@ export class AnatomyService implements OnModuleInit {
     private readonly boneModel: Model<BoneDocument>,
   ) {}
 
+  private seedPromise: Promise<{
+    systems: number;
+    organs: number;
+    bones: number;
+  }> | null = null;
+
   async onModuleInit(): Promise<void> {
     await this.seedIfEmpty();
   }
@@ -32,7 +38,26 @@ export class AnatomyService implements OnModuleInit {
     organs: number;
     bones: number;
   }> {
-    const systemCount = await this.systemModel.countDocuments();
+    if (!this.seedPromise) {
+      this.seedPromise = this.runSeedCheck().catch((err) => {
+        this.seedPromise = null;
+        throw err;
+      });
+    }
+    return this.seedPromise;
+  }
+
+  private async runSeedCheck(): Promise<{
+    systems: number;
+    organs: number;
+    bones: number;
+  }> {
+    const [systemCount, organCount, boneCount] = await Promise.all([
+      this.systemModel.estimatedDocumentCount(),
+      this.organModel.estimatedDocumentCount(),
+      this.boneModel.estimatedDocumentCount(),
+    ]);
+
     if (systemCount < SEED_SYSTEMS.length) {
       for (const sys of SEED_SYSTEMS) {
         await this.systemModel.updateOne(
@@ -43,21 +68,24 @@ export class AnatomyService implements OnModuleInit {
       }
     }
 
-    const organCount = await this.organModel.countDocuments();
     if (organCount === 0) {
-      await this.organModel.insertMany(SEED_ORGANS);
+      await this.organModel.insertMany(SEED_ORGANS, { ordered: false }).catch(() => undefined);
     }
 
-    const boneCount = await this.boneModel.countDocuments();
     if (boneCount < SEED_BONES_206.length) {
-      await this.boneModel.deleteMany({});
-      await this.boneModel.insertMany(SEED_BONES_206);
+      for (const bone of SEED_BONES_206) {
+        await this.boneModel.updateOne(
+          { slug: bone.slug },
+          { $setOnInsert: bone },
+          { upsert: true },
+        );
+      }
     }
 
     return {
-      systems: await this.systemModel.countDocuments(),
-      organs: await this.organModel.countDocuments(),
-      bones: await this.boneModel.countDocuments(),
+      systems: Math.max(systemCount, SEED_SYSTEMS.length),
+      organs: Math.max(organCount, SEED_ORGANS.length),
+      bones: Math.max(boneCount, SEED_BONES_206.length),
     };
   }
 

@@ -31,6 +31,10 @@ const staticImports = fs.existsSync(assetsPath)
     MongooseModule.forRootAsync({
       useFactory: () => ({
         uri: process.env.MONGODB_URI ?? 'mongodb://127.0.0.1:27017/anatomy_lab',
+        serverSelectionTimeoutMS: 5000,
+        connectTimeoutMS: 5000,
+        socketTimeoutMS: 12000,
+        maxPoolSize: 5,
       }),
     }),
     ...staticImports,

@@ -2,11 +2,15 @@ import type { AnatomySystem, Bone, Organ } from "@/types/anatomy";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "";
 
-async function fetchJson<T>(url: string): Promise<T> {
+async function fetchJson<T>(url: string, retries = 1): Promise<T> {
   const res = await fetch(`${API_BASE}${url}`, {
     cache: "no-store",
   });
   if (!res.ok) {
+    if (retries > 0 && res.status >= 500) {
+      await new Promise((r) => setTimeout(r, 600));
+      return fetchJson<T>(url, retries - 1);
+    }
     throw new Error(`API xatoligi (${res.status}): ${res.statusText}`);
   }
   return res.json() as Promise<T>;
