@@ -15,6 +15,7 @@ interface BodySceneProps {
   onSelectOrgan: (organ: Organ) => void;
   onSelectBone: (bone: Bone) => void;
   isAnimationPlaying: boolean;
+  skinSolid?: boolean;
 }
 
 function resolveOrganFromObject(
@@ -86,6 +87,7 @@ export function BodyScene({
   onSelectOrgan,
   onSelectBone,
   isAnimationPlaying,
+  skinSolid = false,
 }: BodySceneProps) {
   const gltf = useGLTF("/assets/models/human_body.glb");
   const [hoveredName, setHoveredName] = useState<string | null>(null);
@@ -110,10 +112,12 @@ export function BodyScene({
         const cloneMat = (m: THREE.Material) => {
           const cloned = m.clone() as THREE.MeshStandardMaterial;
           if (child.name.startsWith("Skin_")) {
-            cloned.transparent = true;
-            cloned.opacity = 0.22;
-            cloned.depthWrite = false;
-            cloned.roughness = 0.62;
+            cloned.color.setHex(0xe8b496);
+            cloned.transparent = !skinSolid;
+            cloned.opacity = skinSolid ? 0.96 : 0.36;
+            cloned.depthWrite = skinSolid;
+            cloned.roughness = 0.56;
+            cloned.metalness = 0.02;
           } else if (child.name.startsWith("Skeleton_")) {
             cloned.roughness = 0.45;
             cloned.metalness = 0.04;
@@ -166,6 +170,27 @@ export function BodyScene({
       });
     };
   }, [sceneClone]);
+
+  // Update skin opacity/solid mode dynamically without re-cloning
+  useEffect(() => {
+    sceneClone.traverse((child) => {
+      if (child instanceof THREE.Mesh && child.name.startsWith("Skin_")) {
+        const mats = Array.isArray(child.material)
+          ? child.material
+          : [child.material];
+        for (const m of mats) {
+          const mat = m as THREE.MeshStandardMaterial | undefined;
+          if (mat) {
+            mat.color.setHex(0xe8b496);
+            mat.transparent = !skinSolid;
+            mat.opacity = skinSolid ? 0.96 : 0.36;
+            mat.depthWrite = skinSolid;
+            mat.needsUpdate = true;
+          }
+        }
+      }
+    });
+  }, [sceneClone, skinSolid]);
 
   // Apply layer visibility & hover/selection highlight
   useEffect(() => {

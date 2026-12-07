@@ -35,6 +35,7 @@ interface AnatomyCanvasProps {
   resetTick: number;
   cameraPreset: { preset: CameraPreset; tick: number } | null;
   onFpsChange?: (fps: number, lowQuality: boolean) => void;
+  skinSolid?: boolean;
 }
 
 const PRESET_VECTORS: Record<CameraPreset, [number, number, number]> = {
@@ -64,6 +65,7 @@ function CameraController({
   resetTick: number;
   cameraPreset: { preset: CameraPreset; tick: number } | null;
   onFpsChange?: (fps: number, lowQuality: boolean) => void;
+  skinSolid?: boolean;
 }) {
   const controlsRef = useRef<OrbitControlsImpl | null>(null);
   const { camera, size } = useThree();
@@ -197,9 +199,14 @@ export function AnatomyCanvas(props: AnatomyCanvasProps) {
       <CanvasErrorBoundary onReset={() => setCanvasKey((k) => k + 1)}>
         <Canvas
           key={canvasKey}
-          dpr={lowQuality ? [1, 1] : isMobileDevice ? [1, 1.25] : [1, 1.75]}
+          dpr={lowQuality ? [1, 1.25] : isMobileDevice ? [1, 2.5] : [1, 3]}
           camera={{ position: [0, 0.12, 2.45], fov: 42, near: 0.05, far: 40 }}
-          gl={{ antialias: !lowQuality, powerPreference: "high-performance" }}
+          gl={{
+            antialias: true,
+            powerPreference: "high-performance",
+            toneMapping: THREE.ACESFilmicToneMapping,
+            toneMappingExposure: 1.12,
+          }}
           style={{ width: "100%", height: "100%" }}
           className="block h-full w-full touch-none"
         >
@@ -235,6 +242,7 @@ export function AnatomyCanvas(props: AnatomyCanvasProps) {
                 onSelectOrgan={props.onSelectOrgan}
                 onSelectBone={props.onSelectBone}
                 isAnimationPlaying={props.isAnimationPlaying}
+                skinSolid={props.skinSolid}
               />
             )}
           </Suspense>

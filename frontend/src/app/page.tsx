@@ -61,6 +61,7 @@ export default function AnatomyLabPage() {
     lymph: true,
     organs: true,
   });
+  const [skinSolid, setSkinSolid] = useState(false);
 
   const [autoRotate, setAutoRotate] = useState(true);
   const [isAnimationPlaying, setIsAnimationPlaying] = useState(true);
@@ -322,6 +323,20 @@ export default function AnatomyLabPage() {
                 {item.label}
               </button>
             ))}
+            {layers.skin && (
+              <button
+                type="button"
+                data-testid="skin-mode-toggle"
+                onClick={() => setSkinSolid((v) => !v)}
+                className={`ml-1 rounded-lg px-2 py-1 text-[11px] font-medium transition ${
+                  skinSolid
+                    ? "bg-amber-500/20 text-amber-200 ring-1 ring-amber-400/40"
+                    : "bg-slate-900 text-slate-300 ring-1 ring-slate-700 hover:text-white"
+                }`}
+              >
+                {skinSolid ? "Teri: To‘liq" : "Teri: Shaffof"}
+              </button>
+            )}
           </div>
         )}
 
@@ -419,6 +434,19 @@ export default function AnatomyLabPage() {
                         {item.label}
                       </button>
                     ))}
+                    {layers.skin && (
+                      <button
+                        type="button"
+                        onClick={() => setSkinSolid((v) => !v)}
+                        className={`rounded-md px-2 py-0.5 text-[10px] font-medium transition ${
+                          skinSolid
+                            ? "bg-amber-500/20 text-amber-200 ring-1 ring-amber-400/40"
+                            : "bg-slate-900 text-slate-300"
+                        }`}
+                      >
+                        {skinSolid ? "To‘liq teri" : "Shaffof teri"}
+                      </button>
+                    )}
                   </div>
                 </div>
               )}
@@ -460,6 +488,7 @@ export default function AnatomyLabPage() {
                 resetTick={resetTick}
                 cameraPreset={cameraPreset}
                 onFpsChange={(fps, low) => setFpsInfo({ fps, low })}
+                skinSolid={skinSolid}
               />
 
               <ViewportControls
