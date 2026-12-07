@@ -107,10 +107,32 @@ export function BodyScene({
     const clone = gltf.scene.clone(true);
     clone.traverse((child) => {
       if (child instanceof THREE.Mesh) {
+        const cloneMat = (m: THREE.Material) => {
+          const cloned = m.clone() as THREE.MeshStandardMaterial;
+          if (child.name.startsWith("Skin_")) {
+            cloned.transparent = true;
+            cloned.opacity = 0.22;
+            cloned.depthWrite = false;
+            cloned.roughness = 0.62;
+          } else if (child.name.startsWith("Skeleton_")) {
+            cloned.roughness = 0.45;
+            cloned.metalness = 0.04;
+          } else if (
+            child.name.startsWith("Organ_") ||
+            child.name.startsWith("Heart_") ||
+            child.name.startsWith("Liver_") ||
+            child.name.startsWith("Stomach_")
+          ) {
+            cloned.roughness = 0.32;
+            cloned.metalness = 0.05;
+          }
+          return cloned;
+        };
+
         if (Array.isArray(child.material)) {
-          child.material = child.material.map((m) => m.clone());
+          child.material = child.material.map(cloneMat);
         } else if (child.material) {
-          child.material = child.material.clone();
+          child.material = cloneMat(child.material);
         }
         child.castShadow = false;
         child.receiveShadow = false;

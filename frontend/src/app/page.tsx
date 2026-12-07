@@ -10,6 +10,8 @@ import {
   RefreshCw,
 } from "lucide-react";
 import { AnatomyCanvas } from "@/components/three/AnatomyCanvas";
+import { BiologiyaLogo } from "@/components/ui/BiologiyaLogo";
+import { IntroSplash } from "@/components/ui/IntroSplash";
 import { OrganInfoPanel } from "@/components/ui/OrganInfoPanel";
 import { OrganSidebar } from "@/components/ui/OrganSidebar";
 import { ViewportControls } from "@/components/ui/ViewportControls";
@@ -276,6 +278,7 @@ export default function AnatomyLabPage() {
       style={{ height: "100dvh", width: "100vw" }}
       className="flex h-dvh w-screen flex-col overflow-hidden bg-[#050a14]"
     >
+      <IntroSplash />
       {/* Top Bar */}
       <header className="relative z-20 flex items-center justify-between gap-2 border-b border-cyan-500/20 bg-[#070d1a]/95 px-2.5 py-2 backdrop-blur-xl sm:px-4">
         <div className="flex min-w-0 items-center gap-2">
@@ -290,7 +293,7 @@ export default function AnatomyLabPage() {
           </button>
 
           <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
-            <div className="h-2.5 w-2.5 shrink-0 rounded-full bg-cyan-400 shadow-[0_0_12px_#22d3ee]" />
+            <BiologiyaLogo size={24} />
             <h1 className="truncate text-[11px] font-bold tracking-wider text-white sm:text-sm">
               BIOLOGIYA · 3D ANATOMIYA LAB
             </h1>
@@ -345,8 +348,8 @@ export default function AnatomyLabPage() {
         </div>
       </header>
 
-      {/* Main 3-Column Anatomy Workspace */}
-      <div className="relative flex min-h-0 flex-1 overflow-hidden">
+      {/* Main Workspace: 3 columns on desktop, 70% 3D / 30% Info split on mobile */}
+      <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden lg:flex-row">
         <OrganSidebar
           organs={filteredOrgans}
           bones={bones}
@@ -367,7 +370,7 @@ export default function AnatomyLabPage() {
 
         <main
           style={{ position: "relative", zIndex: 0, overflow: "hidden" }}
-          className="relative h-full min-h-0 flex-1 overflow-hidden bg-[radial-gradient(circle_at_center,_#0c223d_0%,_#050a14_75%)]"
+          className="relative min-h-0 flex-[7] overflow-hidden bg-[radial-gradient(circle_at_center,_#0c223d_0%,_#050a14_75%)] lg:h-full lg:flex-1"
         >
           {loading ? (
             <div className="flex h-full w-full flex-col items-center justify-center gap-3 text-slate-300">
@@ -496,6 +499,96 @@ export default function AnatomyLabPage() {
             </>
           )}
         </main>
+
+        {/* Mobile 30% Always-Visible Compact Info Strip */}
+        <section
+          data-testid="mobile-info-strip"
+          aria-label="Qisqacha ma'lumot"
+          style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
+          className="flex min-h-0 flex-[3] flex-col overflow-y-auto border-t border-cyan-500/25 bg-[#070d1a]/95 px-3 py-2.5 text-xs lg:hidden"
+        >
+          {selectedOrgan ? (
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between gap-2">
+                <div className="min-w-0">
+                  <div className="truncate text-sm font-bold text-white">
+                    {selectedOrgan.nameUz}{" "}
+                    <span className="text-[11px] font-normal italic text-cyan-300">
+                      ({selectedOrgan.nameLatin})
+                    </span>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleBackToBody}
+                  className="shrink-0 rounded-lg bg-slate-900 px-2 py-1 text-[10px] font-medium text-cyan-300 ring-1 ring-cyan-500/30"
+                >
+                  To‘liq tana
+                </button>
+              </div>
+              <p className="text-[11px] leading-relaxed text-slate-300">
+                <strong className="text-cyan-300">Vazifasi:</strong>{" "}
+                {selectedOrgan.functionUz}
+              </p>
+              <p className="text-[11px] leading-relaxed text-slate-400">
+                <strong className="text-slate-200">Joylashuvi:</strong>{" "}
+                {selectedOrgan.locationUz}
+              </p>
+            </div>
+          ) : selectedBone ? (
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between gap-2">
+                <div className="truncate text-sm font-bold text-white">
+                  {selectedBone.nameUz}{" "}
+                  <span className="text-[11px] font-normal italic text-cyan-300">
+                    ({selectedBone.nameLatin})
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleBackToBody}
+                  className="shrink-0 rounded-lg bg-slate-900 px-2 py-1 text-[10px] font-medium text-cyan-300 ring-1 ring-cyan-500/30"
+                >
+                  To‘liq tana
+                </button>
+              </div>
+              <p className="text-[11px] leading-relaxed text-slate-300">
+                {selectedBone.functionUz}
+              </p>
+              <p className="text-[11px] text-slate-400">
+                <strong className="text-slate-200">Birikishi:</strong>{" "}
+                {selectedBone.articulationsUz}
+              </p>
+            </div>
+          ) : (
+            <div className="space-y-2">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-semibold text-cyan-200">
+                  Tezkor tanlash (13 organ · 206 suyak)
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setLeftOpen(true)}
+                  className="text-[11px] font-medium text-cyan-400 underline"
+                >
+                  Barchasi
+                </button>
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {organs.slice(0, 6).map((o) => (
+                  <button
+                    key={o.slug}
+                    type="button"
+                    onClick={() => handleSelectOrgan(o)}
+                    className="rounded-lg border border-cyan-500/25 bg-slate-900/90 px-2.5 py-1 text-[11px] font-medium text-slate-200 active:bg-cyan-500/20"
+                  >
+                    {o.nameUz}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+        </section>
 
         <OrganInfoPanel
           organ={selectedOrgan}
