@@ -14,11 +14,23 @@ import {
   RotateCcw,
   X,
 } from "lucide-react";
+import type {
+  AnatomyRegion,
+  RegionLayerKey,
+  RegionPart,
+} from "@/data/regions";
 import type { AnatomySystem, Bone, InternalPart, Organ } from "@/types/anatomy";
 
 interface OrganInfoPanelProps {
   organ: Organ | null;
   bone: Bone | null;
+  region: AnatomyRegion | null;
+  selectedRegionPart: RegionPart | null;
+  onSelectRegionPart: (part: RegionPart | null) => void;
+  regionLayers: Record<RegionLayerKey, boolean>;
+  onToggleRegionLayer: (key: RegionLayerKey) => void;
+  isolateRegionPart: boolean;
+  onToggleIsolateRegionPart: () => void;
   systems: AnatomySystem[];
   allOrgans: Organ[];
   selectedPart: InternalPart | null;
@@ -35,6 +47,13 @@ interface OrganInfoPanelProps {
 export function OrganInfoPanel({
   organ,
   bone,
+  region,
+  selectedRegionPart,
+  onSelectRegionPart,
+  regionLayers,
+  onToggleRegionLayer,
+  isolateRegionPart,
+  onToggleIsolateRegionPart,
   systems,
   selectedPart,
   onSelectPart,
@@ -66,7 +85,7 @@ export function OrganInfoPanel({
         }`}
       >
         <div className="flex items-center justify-between border-b border-cyan-500/15 px-4 py-3">
-          {organ || bone ? (
+          {organ || bone || region ? (
             <button
               type="button"
               data-testid="back-to-body-btn"
@@ -92,7 +111,150 @@ export function OrganInfoPanel({
           </button>
         </div>
 
-        {bone ? (
+        {region ? (
+          <div className="flex-1 space-y-3.5 overflow-y-auto p-4 text-xs">
+            <div className="space-y-1">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-cyan-500/15 px-2.5 py-0.5 text-[11px] font-medium text-cyan-300 ring-1 ring-cyan-400/30">
+                Anatomik hudud · {region.parts.length} ta tuzilma
+              </span>
+              <h2
+                data-testid="region-title-uz"
+                className="text-xl font-bold text-white"
+              >
+                {region.nameUz}
+              </h2>
+              <p className="text-xs italic text-slate-400">
+                {region.nameLatin}
+              </p>
+              <p className="pt-1 leading-relaxed text-slate-300">
+                {region.summaryUz}
+              </p>
+            </div>
+
+            <div className="rounded-xl border border-cyan-500/20 bg-slate-900/60 p-3 space-y-2">
+              <div className="flex items-center justify-between">
+                <span className="font-semibold text-cyan-200">
+                  Ichki qatlamlar
+                </span>
+                {selectedRegionPart && (
+                  <button
+                    type="button"
+                    data-testid="region-isolate-btn"
+                    onClick={onToggleIsolateRegionPart}
+                    className={`rounded-lg px-2 py-0.5 text-[11px] font-medium transition ${
+                      isolateRegionPart
+                        ? "bg-cyan-500/25 text-cyan-200 ring-1 ring-cyan-400"
+                        : "bg-slate-800 text-slate-300 hover:bg-slate-700"
+                    }`}
+                  >
+                    {isolateRegionPart ? "Barchasini ko‘rsatish" : "Alohida ko‘rish"}
+                  </button>
+                )}
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {region.availableLayers.map((l) => {
+                  const active = regionLayers[l.key] ?? true;
+                  return (
+                    <button
+                      key={l.key}
+                      type="button"
+                      data-testid={`region-layer-${l.key}`}
+                      onClick={() => onToggleRegionLayer(l.key)}
+                      className={`rounded-lg px-2.5 py-1 text-[11px] font-medium transition ${
+                        active
+                          ? "bg-cyan-500/20 text-cyan-200 ring-1 ring-cyan-400/50"
+                          : "bg-slate-800/70 text-slate-400 hover:text-slate-200"
+                      }`}
+                    >
+                      {l.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {selectedRegionPart && (
+              <div
+                data-testid="region-selected-part-card"
+                className="space-y-2 rounded-xl border border-cyan-400/40 bg-cyan-500/10 p-3"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <div className="text-[10px] font-semibold uppercase tracking-wider text-cyan-300">
+                      {selectedRegionPart.categoryUz}
+                    </div>
+                    <div
+                      data-testid="region-part-title-uz"
+                      className="text-sm font-bold text-white"
+                    >
+                      {selectedRegionPart.nameUz}
+                    </div>
+                    <div className="text-[11px] italic text-cyan-200/80">
+                      {selectedRegionPart.nameLatin}
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => onSelectRegionPart(null)}
+                    className="rounded-md bg-slate-900/70 px-2 py-0.5 text-[10px] text-slate-300 hover:text-white"
+                  >
+                    Tozalash
+                  </button>
+                </div>
+                <p className="text-slate-200">
+                  <span className="font-semibold text-cyan-200">
+                    Joylashuvi:{" "}
+                  </span>
+                  {selectedRegionPart.locationUz}
+                </p>
+                <p className="text-slate-200">
+                  <span className="font-semibold text-cyan-200">Vazifasi: </span>
+                  {selectedRegionPart.functionUz}
+                </p>
+                <p className="text-slate-300">
+                  <span className="font-semibold text-cyan-200">
+                    Tutashishi:{" "}
+                  </span>
+                  {selectedRegionPart.connectionsUz}
+                </p>
+              </div>
+            )}
+
+            <div className="space-y-1.5">
+              <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                Anatomik qismlar ({region.parts.length})
+              </div>
+              <div className="space-y-1">
+                {region.parts.map((part) => {
+                  const active = selectedRegionPart?.id === part.id;
+                  return (
+                    <button
+                      key={part.id}
+                      type="button"
+                      data-testid={`region-part-${part.id}`}
+                      onClick={() => onSelectRegionPart(part)}
+                      className={`w-full rounded-xl border px-3 py-2 text-left transition ${
+                        active
+                          ? "border-cyan-400/60 bg-cyan-500/15 text-white"
+                          : "border-slate-800/80 bg-slate-900/50 text-slate-300 hover:border-cyan-500/30 hover:bg-slate-900"
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-semibold">{part.nameUz}</span>
+                        <span className="text-[10px] text-cyan-300/80">
+                          {part.categoryUz}
+                        </span>
+                      </div>
+                      <div className="text-[10px] italic text-slate-400">
+                        {part.nameLatin}
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        ) : bone ? (
           <div className="flex-1 space-y-3.5 overflow-y-auto p-4 text-xs">
             <div className="space-y-1.5">
               <span className="inline-flex items-center gap-1.5 rounded-full bg-cyan-500/15 px-2.5 py-0.5 text-[11px] font-medium text-cyan-300 ring-1 ring-cyan-400/30">

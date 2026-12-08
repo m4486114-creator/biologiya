@@ -16,6 +16,12 @@ import { OrganInfoPanel } from "@/components/ui/OrganInfoPanel";
 import { OrganSidebar } from "@/components/ui/OrganSidebar";
 import { ViewportControls } from "@/components/ui/ViewportControls";
 import { fetchBones, fetchOrgans, fetchSystems } from "@/lib/api";
+import {
+  ANATOMY_REGIONS,
+  type AnatomyRegion,
+  type RegionLayerKey,
+  type RegionPart,
+} from "@/data/regions";
 import type {
   AnatomySystem,
   Bone,
@@ -50,6 +56,23 @@ export default function AnatomyLabPage() {
   );
   const [selectedOrgan, setSelectedOrgan] = useState<Organ | null>(null);
   const [selectedBone, setSelectedBone] = useState<Bone | null>(null);
+  const [selectedRegion, setSelectedRegion] = useState<AnatomyRegion | null>(
+    null,
+  );
+  const [selectedRegionPart, setSelectedRegionPart] =
+    useState<RegionPart | null>(null);
+  const [regionLayers, setRegionLayers] = useState<
+    Record<RegionLayerKey, boolean>
+  >({
+    bones: true,
+    sensory: true,
+    teeth: true,
+    brain: true,
+    muscles: true,
+    vessels: true,
+    nerves: true,
+  });
+  const [isolateRegionPart, setIsolateRegionPart] = useState(false);
   const [selectedPart, setSelectedPart] = useState<InternalPart | null>(null);
 
   const [layers, setLayers] = useState<LayerVisibility>({
@@ -151,6 +174,8 @@ export default function AnatomyLabPage() {
   const handleSelectOrgan = useCallback((organ: Organ) => {
     setSelectedOrgan(organ);
     setSelectedBone(null);
+    setSelectedRegion(null);
+    setSelectedRegionPart(null);
     setSelectedPart(null);
     setAutoRotate(true);
     setIsAnimationPlaying(true);
@@ -161,6 +186,29 @@ export default function AnatomyLabPage() {
   const handleSelectBone = useCallback((bone: Bone) => {
     setSelectedBone(bone);
     setSelectedOrgan(null);
+    setSelectedRegion(null);
+    setSelectedRegionPart(null);
+    setSelectedPart(null);
+    setAutoRotate(true);
+    setLeftOpen(false);
+    setRightOpen(false);
+  }, []);
+
+  const handleSelectRegion = useCallback((region: AnatomyRegion) => {
+    setSelectedRegion(region);
+    setSelectedRegionPart(null);
+    setIsolateRegionPart(false);
+    setRegionLayers({
+      bones: true,
+      sensory: true,
+      teeth: true,
+      brain: true,
+      muscles: true,
+      vessels: true,
+      nerves: true,
+    });
+    setSelectedOrgan(null);
+    setSelectedBone(null);
     setSelectedPart(null);
     setAutoRotate(true);
     setLeftOpen(false);
@@ -237,6 +285,9 @@ export default function AnatomyLabPage() {
   const handleBackToBody = useCallback(() => {
     setSelectedOrgan(null);
     setSelectedBone(null);
+    setSelectedRegion(null);
+    setSelectedRegionPart(null);
+    setIsolateRegionPart(false);
     setSelectedPart(null);
     setResetTick((t) => t + 1);
   }, []);
@@ -374,8 +425,10 @@ export default function AnatomyLabPage() {
           organs={filteredOrgans}
           bones={bones}
           systems={systems}
+          regions={ANATOMY_REGIONS}
           selectedOrgan={selectedOrgan}
           selectedBone={selectedBone}
+          selectedRegion={selectedRegion}
           selectedSystemSlug={selectedSystemSlug}
           searchQuery={searchQuery}
           selectedSystem={selectedSystem}
@@ -384,6 +437,7 @@ export default function AnatomyLabPage() {
           onSelectSystemCard={handleSelectSystemCard}
           onSelectOrgan={handleSelectOrgan}
           onSelectBone={handleSelectBone}
+          onSelectRegion={handleSelectRegion}
           isOpen={leftOpen}
           onClose={() => setLeftOpen(false)}
         />
@@ -422,7 +476,7 @@ export default function AnatomyLabPage() {
           ) : (
             <>
               {/* Mobile/Tablet Layer Toggles */}
-              {!selectedOrgan && !selectedBone && (
+              {!selectedOrgan && !selectedBone && !selectedRegion && (
                 <div className="pointer-events-none absolute inset-x-0 top-2 z-20 flex justify-center px-2 lg:hidden">
                   <div className="pointer-events-auto flex max-w-full flex-wrap items-center justify-center gap-1 rounded-xl border border-cyan-500/20 bg-[#070d1a]/88 px-2 py-1 backdrop-blur-md">
                     {LAYER_ITEMS.map((item) => (
@@ -456,19 +510,29 @@ export default function AnatomyLabPage() {
                 </div>
               )}
 
-              {/* Active Organ or Bone Floating Pill */}
-              {(selectedOrgan || selectedBone) && (
+              {/* Active Organ, Bone, or Region Floating Pill */}
+              {(selectedOrgan || selectedBone || selectedRegion) && (
                 <div className="pointer-events-none absolute left-1/2 top-3 z-20 -translate-x-1/2">
                   <div className="pointer-events-auto flex max-w-[90vw] items-center gap-2 truncate rounded-full border border-cyan-400/40 bg-[#070d1a]/90 px-4 py-1.5 shadow-xl backdrop-blur-md">
                     <span className="truncate text-xs font-bold text-white">
-                      {selectedOrgan ? selectedOrgan.nameUz : selectedBone?.nameUz}
+                      {selectedOrgan
+                        ? selectedOrgan.nameUz
+                        : selectedBone
+                          ? selectedBone.nameUz
+                          : selectedRegion?.nameUz}
                     </span>
                     <span className="hidden text-[11px] italic text-cyan-300/80 sm:inline">
-                      ({selectedOrgan ? selectedOrgan.nameLatin : selectedBone?.nameLatin})
+                      (
+                      {selectedOrgan
+                        ? selectedOrgan.nameLatin
+                        : selectedBone
+                          ? selectedBone.nameLatin
+                          : selectedRegion?.nameLatin}
+                      )
                     </span>
-                    {selectedPart && (
+                    {(selectedPart || selectedRegionPart) && (
                       <span className="rounded-full bg-cyan-500/20 px-2 py-0.5 text-[11px] font-medium text-cyan-300">
-                        {selectedPart.nameUz}
+                        {selectedPart?.nameUz ?? selectedRegionPart?.nameUz}
                       </span>
                     )}
                   </div>
@@ -481,6 +545,11 @@ export default function AnatomyLabPage() {
                 layers={layers}
                 selectedOrgan={selectedOrgan}
                 selectedBone={selectedBone}
+                selectedRegion={selectedRegion}
+                selectedRegionPart={selectedRegionPart}
+                regionLayers={regionLayers}
+                isolateRegionPart={isolateRegionPart}
+                onSelectRegionPart={(part) => setSelectedRegionPart(part)}
                 selectedPartId={selectedPart?.id ?? null}
                 onSelectOrgan={handleSelectOrgan}
                 onSelectBone={handleSelectBone}
@@ -516,7 +585,9 @@ export default function AnatomyLabPage() {
                   setResetTick((t) => t + 1);
                   setAutoRotate(true);
                 }}
-                hasSelectedTarget={Boolean(selectedOrgan || selectedBone)}
+                hasSelectedTarget={Boolean(
+                  selectedOrgan || selectedBone || selectedRegion,
+                )}
                 isAnimationPlaying={isAnimationPlaying}
                 onToggleAnimation={() => setIsAnimationPlaying((p) => !p)}
                 onReplayAnimation={() => {
@@ -541,7 +612,63 @@ export default function AnatomyLabPage() {
           style={{ paddingBottom: "max(0.5rem, env(safe-area-inset-bottom))" }}
           className="flex min-h-0 flex-[3] flex-col overflow-y-auto border-t border-cyan-500/25 bg-[#070d1a]/95 px-3 py-2 text-xs lg:hidden"
         >
-          {selectedOrgan ? (
+          {selectedRegion ? (
+            <div className="space-y-2">
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <h2
+                    data-testid="mobile-region-title-uz"
+                    className="truncate text-sm font-bold text-white"
+                  >
+                    {selectedRegion.nameUz}{" "}
+                    <span className="text-[11px] font-normal italic text-cyan-300">
+                      ({selectedRegion.nameLatin})
+                    </span>
+                  </h2>
+                </div>
+                <div className="flex shrink-0 items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setRightOpen(true)}
+                    className="rounded-lg bg-cyan-500/20 px-2 py-1 text-[10px] font-semibold text-cyan-200 ring-1 ring-cyan-400/40"
+                  >
+                    Batafsil
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleBackToBody}
+                    className="rounded-lg bg-slate-900 px-2 py-1 text-[10px] font-medium text-slate-200 ring-1 ring-slate-700"
+                  >
+                    To‘liq tana
+                  </button>
+                </div>
+              </div>
+              {selectedRegionPart && (
+                <div className="rounded-lg border border-cyan-400/35 bg-cyan-500/10 px-2.5 py-1.5 text-[11px] text-slate-200">
+                  <strong className="text-cyan-200">
+                    {selectedRegionPart.nameUz}:
+                  </strong>{" "}
+                  {selectedRegionPart.functionUz}
+                </div>
+              )}
+              <div className="flex flex-wrap gap-1.5">
+                {selectedRegion.parts.slice(0, 8).map((p) => (
+                  <button
+                    key={p.id}
+                    type="button"
+                    onClick={() => setSelectedRegionPart(p)}
+                    className={`rounded-lg border px-2 py-1 text-[10px] font-medium transition ${
+                      selectedRegionPart?.id === p.id
+                        ? "border-cyan-400 bg-cyan-500/20 text-cyan-200"
+                        : "border-slate-700 bg-slate-900 text-slate-300"
+                    }`}
+                  >
+                    {p.nameUz}
+                  </button>
+                ))}
+              </div>
+            </div>
+          ) : selectedOrgan ? (
             <div className="space-y-2">
               <div className="flex items-center justify-between gap-2">
                 <div className="min-w-0">
@@ -678,6 +805,15 @@ export default function AnatomyLabPage() {
         <OrganInfoPanel
           organ={selectedOrgan}
           bone={selectedBone}
+          region={selectedRegion}
+          selectedRegionPart={selectedRegionPart}
+          onSelectRegionPart={setSelectedRegionPart}
+          regionLayers={regionLayers}
+          onToggleRegionLayer={(key) =>
+            setRegionLayers((prev) => ({ ...prev, [key]: !prev[key] }))
+          }
+          isolateRegionPart={isolateRegionPart}
+          onToggleIsolateRegionPart={() => setIsolateRegionPart((v) => !v)}
           systems={systems}
           allOrgans={organs}
           selectedPart={selectedPart}

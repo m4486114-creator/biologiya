@@ -191,4 +191,61 @@ test.describe("3D Human Anatomy Lab E2E", () => {
       expect(errors).toEqual([]);
     });
   }
+
+  test("explores deep anatomical regions (head, teeth, brain, arm/hand, leg/foot) with zero errors", async ({
+    page,
+  }) => {
+    const errors: string[] = [];
+    page.on("pageerror", (err) => errors.push(err.message));
+    page.on("console", (msg) => {
+      if (msg.type() === "error") errors.push(msg.text());
+    });
+
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/");
+
+    await page.getByTestId("tab-regions").click();
+    await expect(page.getByTestId("region-item-head")).toBeVisible();
+    await page.getByTestId("region-item-head").click();
+    await expect(page.getByTestId("region-title-uz")).toContainText(
+      "Bosh va kalla",
+    );
+
+    // Toggle skull bones layer off to inspect eye, teeth, and brain
+    await page.getByTestId("region-layer-bones").click();
+    await page.getByTestId("region-part-teeth_incisor").click();
+    await expect(page.getByTestId("region-part-title-uz")).toContainText(
+      "Kesuvchi tishlar",
+    );
+    await page.getByTestId("region-part-brain_frontal").click();
+    await expect(page.getByTestId("region-part-title-uz")).toContainText(
+      "Peshona bo‘lagi",
+    );
+    await page.getByTestId("region-isolate-btn").click();
+    await page.getByTestId("region-isolate-btn").click();
+
+    // Switch to Arm & Hand deep anatomy
+    await page.getByTestId("region-item-arm").click();
+    await expect(page.getByTestId("region-title-uz")).toContainText(
+      "Qo‘l va yelka kamari",
+    );
+    await page.getByTestId("region-part-index").click();
+    await expect(page.getByTestId("region-part-title-uz")).toContainText(
+      "Ko‘rsatkich barmoq",
+    );
+
+    // Switch to Leg & Foot deep anatomy
+    await page.getByTestId("region-item-leg").click();
+    await expect(page.getByTestId("region-title-uz")).toContainText(
+      "Oyoq va panja",
+    );
+    await page.getByTestId("region-part-leg_toes").click();
+    await expect(page.getByTestId("region-part-title-uz")).toContainText(
+      "Oyoq barmoq suyaklari",
+    );
+
+    await page.getByTestId("back-to-body-btn").click();
+    await expect(page.locator("canvas")).toBeVisible();
+    expect(errors).toEqual([]);
+  });
 });

@@ -16,6 +16,12 @@ import { BodyScene } from "./BodyScene";
 import { CanvasErrorBoundary } from "./CanvasErrorBoundary";
 import { FocusedBoneScene } from "./FocusedBoneScene";
 import { FocusedOrganScene } from "./FocusedOrganScene";
+import { FocusedRegionScene } from "./FocusedRegionScene";
+import type {
+  AnatomyRegion,
+  RegionLayerKey,
+  RegionPart,
+} from "@/data/regions";
 
 interface AnatomyCanvasProps {
   organs: Organ[];
@@ -23,6 +29,11 @@ interface AnatomyCanvasProps {
   layers: LayerVisibility;
   selectedOrgan: Organ | null;
   selectedBone: Bone | null;
+  selectedRegion: AnatomyRegion | null;
+  selectedRegionPart: RegionPart | null;
+  regionLayers: Record<RegionLayerKey, boolean>;
+  isolateRegionPart: boolean;
+  onSelectRegionPart: (part: RegionPart) => void;
   selectedPartId: string | null;
   onSelectOrgan: (organ: Organ) => void;
   onSelectBone: (bone: Bone) => void;
@@ -189,7 +200,9 @@ export function AnatomyCanvas(props: AnatomyCanvasProps) {
     ? `organ:${props.selectedOrgan.slug}`
     : props.selectedBone
       ? `bone:${props.selectedBone.slug}`
-      : null;
+      : props.selectedRegion
+        ? `region:${props.selectedRegion.slug}`
+        : null;
 
   return (
     <div
@@ -232,6 +245,15 @@ export function AnatomyCanvas(props: AnatomyCanvasProps) {
                 key={props.selectedBone.slug}
                 bone={props.selectedBone}
               />
+            ) : props.selectedRegion ? (
+              <FocusedRegionScene
+                key={props.selectedRegion.slug}
+                region={props.selectedRegion}
+                selectedPart={props.selectedRegionPart}
+                onSelectPart={props.onSelectRegionPart}
+                regionLayers={props.regionLayers}
+                isolatePart={props.isolateRegionPart}
+              />
             ) : (
               <BodyScene
                 organs={props.organs}
@@ -249,7 +271,9 @@ export function AnatomyCanvas(props: AnatomyCanvasProps) {
 
           <CameraController
             focusKey={focusKey}
-            hasFocusTarget={Boolean(props.selectedOrgan || props.selectedBone)}
+            hasFocusTarget={Boolean(
+              props.selectedOrgan || props.selectedBone || props.selectedRegion,
+            )}
             autoRotate={props.autoRotate}
             onUserInteractionPauseAutoRotate={
               props.onUserInteractionPauseAutoRotate

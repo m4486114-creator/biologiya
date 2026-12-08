@@ -1,0 +1,239 @@
+"use client";
+
+import React, { useEffect, useMemo, useState } from "react";
+import { ThreeEvent } from "@react-three/fiber";
+import { useGLTF } from "@react-three/drei";
+import * as THREE from "three";
+import type {
+  AnatomyRegion,
+  RegionLayerKey,
+  RegionPart,
+} from "@/data/regions";
+
+interface FocusedRegionSceneProps {
+  region: AnatomyRegion;
+  selectedPart: RegionPart | null;
+  onSelectPart: (part: RegionPart) => void;
+  regionLayers: Record<RegionLayerKey, boolean>;
+  isolatePart: boolean;
+}
+
+function classifyMeshLayer(name: string): RegionLayerKey {
+  if (
+    name.startsWith("Head_Bone_") ||
+    name.startsWith("Skeleton_") ||
+    (name.startsWith("Arm_") &&
+      !name.includes("Muscle") &&
+      !name.includes("Tendon") &&
+      !name.includes("Nerve") &&
+      !name.includes("Vessel")) ||
+    (name.startsWith("Leg_") &&
+      !name.includes("Muscle") &&
+      !name.includes("Tendon") &&
+      !name.includes("Nerve") &&
+      !name.includes("Vessel"))
+  ) {
+    return "bones";
+  }
+  if (name.startsWith("Head_Eye_") || name.startsWith("Head_Nose_")) {
+    return "sensory";
+  }
+  if (name.startsWith("Head_Tooth_") || name.startsWith("Head_Mouth_")) {
+    return "teeth";
+  }
+  if (name.startsWith("Head_Brain_")) {
+    return "brain";
+  }
+  if (name.includes("Muscle") || name.includes("Tendon")) {
+    return "muscles";
+  }
+  if (name.includes("Nerve")) {
+    return "nerves";
+  }
+  if (name.includes("Vessel") || name.includes("Artery") || name.includes("Vein")) {
+    return "vessels";
+  }
+  return "sensory";
+}
+
+function findMatchingPart(
+  meshName: string,
+  parts: RegionPart[],
+): RegionPart | null {
+  return (
+    parts.find((p) => meshName.startsWith(p.meshPrefix)) ??
+    parts.find((p) => meshName.toLowerCase().includes(p.id.toLowerCase())) ??
+    null
+  );
+}
+
+export function FocusedRegionScene({
+  region,
+  selectedPart,
+  onSelectPart,
+  regionLayers,
+  isolatePart,
+}: FocusedRegionSceneProps) {
+  const gltf = useGLTF(region.modelUrl);
+  const [hoveredName, setHoveredName] = useState<string | null>(null);
+
+  const { sceneClone, normalizedScale, centerOffset } = useMemo(() => {
+    const clone = gltf.scene.clone(true);
+    const box = new THREE.Box3();
+    let hasBox = false;
+
+    clone.traverse((child) => {
+      if (child instanceof THREE.Mesh) {
+        const included =
+          !region.meshPrefixes ||
+          region.meshPrefixes.some((pfx) => child.name.startsWith(pfx));
+        child.visible = included;
+        if (Array.isArray(child.material)) {
+          child.material = child.material.map((m) => m.clone());
+        } else if (child.material) {
+          child.material = child.material.clone();
+        }
+        if (included) {
+          child.updateWorldMatrix(true, false);
+          box.expandByObject(child);
+          hasBox = true;
+        }
+      }
+    });
+
+    if (!hasBox) {
+      clone.updateMatrixWorld(true);
+      box.setFromObject(clone);
+    }
+
+    const size = new THREE.Vector3();
+    const center = new THREE.Vector3();
+    box.getSize(size);
+    box.getCenter(center);
+
+    const maxDim = Math.max(size.x, size.y, size.z, 0.01);
+    const scale = 1.48 / maxDim;
+
+    return {
+      sceneClone: clone,
+      normalizedScale: scale,
+      centerOffset: new THREE.Vector3(
+        -center.x * scale,
+        -center.y * scale,
+        -center.z * scale,
+      ),
+    };
+  }, [gltf.scene, region.meshPrefixes]);
+
+  useEffect(() => {
+    sceneClone.traverse((child) => {
+      if (!(child instanceof THREE.Mesh)) return;
+      const inRegion =
+        !region.meshPrefixes ||
+        region.meshPrefixes.some((pfx) => child.name.startsWith(pfx));
+      if (!inRegion) {
+        child.visible = false;
+        return;
+      }
+
+      const layer = classifyMeshLayer(child.name);
+      const layerOn = regionLayers[layer] ?? true;
+      const isSelected = Boolean(
+        selectedPart && child.name.startsWith(selectedPart.meshPrefix),
+      );
+      const isHovered = hoveredName === child.name;
+
+      if (isolatePart && selectedPart) {
+        child.visible = isSelected;
+      } else {
+        child.visible = layerOn || isSelected;
+      }
+
+      const mats = Array.isArray(child.material)
+        ? child.material
+        : [child.material];
+
+      for (const m of mats) {
+        const mat = m as THREE.MeshStandardMaterial | undefined;
+        if (!mat || !("emissive" in mat)) continue;
+        if (isSelected) {
+          mat.emissive.setHex(0x14f1d9);
+          mat.emissiveIntensity = 0.55;
+          mat.opacity = 1.0;
+          mat.transparent = false;
+        } else if (isHovered) {
+          mat.emissive.setHex(0x38bdf8);
+          mat.emissiveIntensity = 0.35;
+        } else if (selectedPart && !isolatePart) {
+          mat.emissive.setHex(0x000000);
+          mat.emissiveIntensity = 0.0;
+          mat.opacity = 0.32;
+          mat.transparent = true;
+        } else {
+          mat.emissive.setHex(0x000000);
+          mat.emissiveIntensity = 0.0;
+          if (!child.name.includes("Meninges") && !child.name.includes("Sinus")) {
+            mat.opacity = child.name.includes("Muscles") ? 0.85 : 1.0;
+            mat.transparent = child.name.includes("Muscles");
+          }
+        }
+      }
+    });
+  }, [
+    sceneClone,
+    region.meshPrefixes,
+    regionLayers,
+    selectedPart,
+    hoveredName,
+    isolatePart,
+  ]);
+
+  useEffect(() => {
+    document.body.style.cursor = hoveredName ? "pointer" : "auto";
+    return () => {
+      document.body.style.cursor = "auto";
+    };
+  }, [hoveredName]);
+
+  useEffect(() => {
+    const url = region.modelUrl;
+    return () => {
+      sceneClone.traverse((child) => {
+        if (child instanceof THREE.Mesh) {
+          if (Array.isArray(child.material)) {
+            child.material.forEach((m) => m.dispose());
+          } else {
+            child.material?.dispose();
+          }
+        }
+      });
+      useGLTF.clear(url);
+    };
+  }, [sceneClone, region.modelUrl]);
+
+  const handleClick = (e: ThreeEvent<MouseEvent>) => {
+    e.stopPropagation();
+    const obj = e.object;
+    const part = findMatchingPart(obj.name, region.parts);
+    if (part) {
+      onSelectPart(part);
+    }
+  };
+
+  return (
+    <group
+      position={[centerOffset.x, centerOffset.y, centerOffset.z]}
+      scale={[normalizedScale, normalizedScale, normalizedScale]}
+    >
+      <primitive
+        object={sceneClone}
+        onClick={handleClick}
+        onPointerOver={(e: ThreeEvent<PointerEvent>) => {
+          e.stopPropagation();
+          setHoveredName(e.object.name);
+        }}
+        onPointerOut={() => setHoveredName(null)}
+      />
+    </group>
+  );
+}

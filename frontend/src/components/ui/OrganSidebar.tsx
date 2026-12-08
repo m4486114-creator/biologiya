@@ -1,15 +1,18 @@
 "use client";
 
 import React, { useState } from "react";
-import { Activity, Bone as BoneIcon, Layers, Search, X } from "lucide-react";
+import { Activity, Bone as BoneIcon, Compass, Layers, Search, X } from "lucide-react";
+import type { AnatomyRegion } from "@/data/regions";
 import type { AnatomySystem, Bone, Organ } from "@/types/anatomy";
 
 interface OrganSidebarProps {
   organs: Organ[];
   bones: Bone[];
   systems: AnatomySystem[];
+  regions: AnatomyRegion[];
   selectedOrgan: Organ | null;
   selectedBone: Bone | null;
+  selectedRegion: AnatomyRegion | null;
   selectedSystemSlug: string | null;
   searchQuery: string;
   selectedSystem: string;
@@ -18,6 +21,7 @@ interface OrganSidebarProps {
   onSelectSystemCard: (sys: AnatomySystem) => void;
   onSelectOrgan: (organ: Organ) => void;
   onSelectBone: (bone: Bone) => void;
+  onSelectRegion: (region: AnatomyRegion) => void;
   isOpen: boolean;
   onClose: () => void;
 }
@@ -35,8 +39,10 @@ export function OrganSidebar({
   organs,
   bones,
   systems,
+  regions,
   selectedOrgan,
   selectedBone,
+  selectedRegion,
   selectedSystemSlug,
   searchQuery,
   selectedSystem,
@@ -45,10 +51,13 @@ export function OrganSidebar({
   onSelectSystemCard,
   onSelectOrgan,
   onSelectBone,
+  onSelectRegion,
   isOpen,
   onClose,
 }: OrganSidebarProps) {
-  const [tab, setTab] = useState<"organs" | "bones" | "systems">("organs");
+  const [tab, setTab] = useState<"organs" | "bones" | "regions" | "systems">(
+    "organs",
+  );
   const [boneGroup, setBoneGroup] = useState("all");
   const [boneSearch, setBoneSearch] = useState("");
 
@@ -120,6 +129,19 @@ export function OrganSidebar({
             </button>
             <button
               type="button"
+              data-testid="tab-regions"
+              onClick={() => setTab("regions")}
+              className={`inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-semibold transition ${
+                tab === "regions"
+                  ? "bg-cyan-500/20 text-cyan-300 ring-1 ring-cyan-400/40"
+                  : "text-slate-400 hover:text-slate-200"
+              }`}
+            >
+              <Compass className="h-3 w-3" />
+              Hudud
+            </button>
+            <button
+              type="button"
               data-testid="tab-systems"
               onClick={() => setTab("systems")}
               className={`inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-semibold transition ${
@@ -129,7 +151,7 @@ export function OrganSidebar({
               }`}
             >
               <Layers className="h-3 w-3" />
-              Tizimlar
+              Tizim
             </button>
           </div>
           <button
@@ -294,6 +316,45 @@ export function OrganSidebar({
               })}
             </div>
           </>
+        )}
+
+        {tab === "regions" && (
+          <div className="flex-1 space-y-1.5 overflow-y-auto p-2.5">
+            {regions.map((r) => {
+              const active = selectedRegion?.slug === r.slug;
+              return (
+                <button
+                  key={r.slug}
+                  type="button"
+                  data-testid={`region-item-${r.slug}`}
+                  onClick={() => {
+                    onSelectRegion(r);
+                    onClose();
+                  }}
+                  className={`w-full rounded-xl border p-3 text-left transition ${
+                    active
+                      ? "border-cyan-400/50 bg-cyan-500/15"
+                      : "border-slate-800/80 bg-slate-900/50 hover:border-cyan-500/30 hover:bg-slate-900"
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-semibold text-slate-100">
+                      {r.nameUz}
+                    </span>
+                    <span className="rounded-md bg-cyan-500/10 px-1.5 py-0.5 text-[10px] font-medium text-cyan-300">
+                      {r.parts.length} qism
+                    </span>
+                  </div>
+                  <div className="text-[10px] italic text-cyan-300/80">
+                    {r.nameLatin}
+                  </div>
+                  <p className="mt-1 line-clamp-2 text-[11px] text-slate-400">
+                    {r.summaryUz}
+                  </p>
+                </button>
+              );
+            })}
+          </div>
         )}
 
         {tab === "systems" && (
