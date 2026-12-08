@@ -205,16 +205,16 @@ export function AnatomyCanvas(props: AnatomyCanvasProps) {
             antialias: true,
             powerPreference: "high-performance",
             toneMapping: THREE.ACESFilmicToneMapping,
-            toneMappingExposure: 1.12,
+            toneMappingExposure: 1.02,
           }}
           style={{ width: "100%", height: "100%" }}
           className="block h-full w-full touch-none"
         >
           <color attach="background" args={["#050a14"]} />
-          <hemisphereLight args={["#cffafe", "#0f172a", 0.95]} />
-          <ambientLight intensity={0.65} />
-          <directionalLight position={[3, 4, 4]} intensity={1.6} color="#ffffff" />
-          <directionalLight position={[-3, 2, -3]} intensity={0.85} color="#22d3ee" />
+          <hemisphereLight args={["#cffafe", "#0f172a", 0.72]} />
+          <ambientLight intensity={0.42} />
+          <directionalLight position={[3, 4, 4]} intensity={1.25} color="#fff7ed" />
+          <directionalLight position={[-3, 2, -3]} intensity={0.95} color="#22d3ee" />
           <directionalLight position={[0, -3, 2]} intensity={0.5} color="#fda4af" />
 
           <Suspense fallback={null}>

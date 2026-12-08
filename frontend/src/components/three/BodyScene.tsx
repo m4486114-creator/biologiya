@@ -119,8 +119,8 @@ export function BodyScene({
             cloned.roughness = 0.56;
             cloned.metalness = 0.02;
           } else if (child.name.startsWith("Skeleton_")) {
-            cloned.roughness = 0.45;
-            cloned.metalness = 0.04;
+            cloned.roughness = 0.56;
+            cloned.metalness = 0.03;
           } else if (
             child.name.startsWith("Organ_") ||
             child.name.startsWith("Heart_") ||

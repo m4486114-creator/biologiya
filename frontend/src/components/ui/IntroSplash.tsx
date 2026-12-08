@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { BiologiyaLogo } from "./BiologiyaLogo";
 
 export function IntroSplash() {
   const [visible, setVisible] = useState(true);
@@ -46,8 +45,13 @@ export function IntroSplash() {
       }`}
     >
       <div className="relative flex flex-col items-center gap-4 px-6 text-center">
-        <div className="relative flex h-24 w-24 items-center justify-center rounded-full bg-cyan-500/10 ring-1 ring-cyan-400/40 shadow-[0_0_50px_rgba(20,241,217,0.25)]">
-          <BiologiyaLogo size={64} animated />
+        <div className="relative flex h-28 w-28 items-center justify-center rounded-full bg-cyan-500/10 ring-1 ring-cyan-400/40 shadow-[0_0_55px_rgba(20,241,217,0.3)]">
+          {/* Blender 3D DNA + orbital ring emblem rotating 360° */}
+          <img
+            src="/assets/biologiya_logo_3d.png"
+            alt="BIOLOGIYA 3D Logo"
+            className="h-22 w-22 animate-[spin_5s_linear_infinite] object-contain drop-shadow-[0_0_18px_rgba(20,241,217,0.55)]"
+          />
         </div>
 
         <div className="space-y-1">
