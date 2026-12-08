@@ -192,7 +192,7 @@ test.describe("3D Human Anatomy Lab E2E", () => {
     });
   }
 
-  test("explores deep anatomical regions (head, teeth, brain, arm/hand, leg/foot) with zero errors", async ({
+  test("explores head deep anatomy (skull, teeth, brain layers) with zero errors", async ({
     page,
   }) => {
     const errors: string[] = [];
@@ -211,7 +211,6 @@ test.describe("3D Human Anatomy Lab E2E", () => {
       "Bosh va kalla",
     );
 
-    // Toggle skull bones layer off to inspect eye, teeth, and brain
     await page.getByTestId("region-layer-bones").click();
     await page.getByTestId("region-part-teeth_incisor").click();
     await expect(page.getByTestId("region-part-title-uz")).toContainText(
@@ -223,8 +222,24 @@ test.describe("3D Human Anatomy Lab E2E", () => {
     );
     await page.getByTestId("region-isolate-btn").click();
     await page.getByTestId("region-isolate-btn").click();
+    await page.getByTestId("back-to-body-btn").click();
+    await expect(page.locator("canvas")).toBeVisible();
+    expect(errors).toEqual([]);
+  });
 
-    // Switch to Arm & Hand deep anatomy
+  test("explores arm/hand and leg/foot deep anatomy with zero errors", async ({
+    page,
+  }) => {
+    const errors: string[] = [];
+    page.on("pageerror", (err) => errors.push(err.message));
+    page.on("console", (msg) => {
+      if (msg.type() === "error") errors.push(msg.text());
+    });
+
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/");
+
+    await page.getByTestId("tab-regions").click();
     await page.getByTestId("region-item-arm").click();
     await expect(page.getByTestId("region-title-uz")).toContainText(
       "Qo‘l va yelka kamari",
@@ -234,7 +249,6 @@ test.describe("3D Human Anatomy Lab E2E", () => {
       "Ko‘rsatkich barmoq",
     );
 
-    // Switch to Leg & Foot deep anatomy
     await page.getByTestId("region-item-leg").click();
     await expect(page.getByTestId("region-title-uz")).toContainText(
       "Oyoq va panja",
