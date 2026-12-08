@@ -190,7 +190,7 @@ function CameraController({
 }
 
 export function AnatomyCanvas(props: AnatomyCanvasProps) {
-  const [lowQuality, setLowQuality] = useState(false);
+  const [, setLowQuality] = useState(false);
   const [canvasKey, setCanvasKey] = useState(0);
   const [isMobileDevice] = useState(() =>
     typeof window !== "undefined" ? window.innerWidth < 768 : false,
@@ -212,7 +212,7 @@ export function AnatomyCanvas(props: AnatomyCanvasProps) {
       <CanvasErrorBoundary onReset={() => setCanvasKey((k) => k + 1)}>
         <Canvas
           key={canvasKey}
-          dpr={lowQuality ? [1, 1.25] : isMobileDevice ? [1, 2.5] : [1, 3]}
+          dpr={isMobileDevice ? [1, 2] : [1, 2.5]}
           camera={{ position: [0, 0.12, 2.45], fov: 42, near: 0.05, far: 40 }}
           gl={{
             antialias: true,

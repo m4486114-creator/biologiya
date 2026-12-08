@@ -156,6 +156,7 @@ export function BodyScene({
         }
         child.castShadow = false;
         child.receiveShadow = false;
+        child.frustumCulled = false;
       }
     });
     return clone;

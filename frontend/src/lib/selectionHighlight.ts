@@ -54,17 +54,29 @@ export function applyNaturalSelectionState(
 
   if (state === "selected") {
     if (!outline) {
+      if (!mesh.geometry.boundingBox) {
+        mesh.geometry.computeBoundingBox();
+      }
+      const center = new THREE.Vector3();
+      mesh.geometry.boundingBox?.getCenter(center);
+
+      const outlineScale = 1.022;
       const outlineMat = new THREE.MeshBasicMaterial({
         color: 0x38bdf8,
         side: THREE.BackSide,
         transparent: true,
         opacity: 0.42,
         depthWrite: false,
+        polygonOffset: true,
+        polygonOffsetFactor: 2,
+        polygonOffsetUnits: 2,
       });
       outline = new THREE.Mesh(mesh.geometry, outlineMat);
       outline.userData[OUTLINE_TAG] = true;
-      outline.scale.setScalar(1.024);
+      outline.scale.setScalar(outlineScale);
+      outline.position.copy(center).multiplyScalar(1 - outlineScale);
       outline.renderOrder = 4;
+      outline.frustumCulled = false;
       outline.raycast = () => {};
       mesh.add(outline);
     }
@@ -73,3 +85,4 @@ export function applyNaturalSelectionState(
     outline.visible = false;
   }
 }
+
