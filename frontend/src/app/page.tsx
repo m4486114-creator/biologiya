@@ -74,6 +74,14 @@ export default function AnatomyLabPage() {
   });
   const [isolateRegionPart, setIsolateRegionPart] = useState(false);
   const [selectedPart, setSelectedPart] = useState<InternalPart | null>(null);
+  const [historyStack, setHistoryStack] = useState<
+    Array<
+      | { kind: "body" }
+      | { kind: "organ"; organ: Organ }
+      | { kind: "bone"; bone: Bone }
+      | { kind: "region"; region: AnatomyRegion }
+    >
+  >([]);
 
   const [layers, setLayers] = useState<LayerVisibility>({
     skin: true,
@@ -171,33 +179,115 @@ export default function AnatomyLabPage() {
     });
   }, [organs, selectedSystem, searchQuery]);
 
-  const handleSelectOrgan = useCallback((organ: Organ) => {
-    setSelectedOrgan(organ);
-    setSelectedBone(null);
-    setSelectedRegion(null);
-    setSelectedRegionPart(null);
-    setSelectedPart(null);
-    setAutoRotate(true);
-    setIsAnimationPlaying(true);
-    setLeftOpen(false);
-    setRightOpen(false);
+  const pushHistory = useCallback(() => {
+    setHistoryStack((prev) => {
+      const entry = selectedOrgan
+        ? ({ kind: "organ", organ: selectedOrgan } as const)
+        : selectedBone
+          ? ({ kind: "bone", bone: selectedBone } as const)
+          : selectedRegion
+            ? ({ kind: "region", region: selectedRegion } as const)
+            : ({ kind: "body" } as const);
+      return [...prev.slice(-11), entry];
+    });
+  }, [selectedOrgan, selectedBone, selectedRegion]);
+
+  const handleSelectOrgan = useCallback(
+    (organ: Organ) => {
+      pushHistory();
+      setSelectedOrgan(organ);
+      setSelectedBone(null);
+      setSelectedRegion(null);
+      setSelectedRegionPart(null);
+      setSelectedPart(null);
+      setAutoRotate(true);
+      setIsAnimationPlaying(true);
+      setLeftOpen(false);
+      setRightOpen(false);
+    },
+    [pushHistory],
+  );
+
+  const handleSelectBone = useCallback(
+    (bone: Bone) => {
+      pushHistory();
+      setSelectedBone(bone);
+      setSelectedOrgan(null);
+      setSelectedRegion(null);
+      setSelectedRegionPart(null);
+      setSelectedPart(null);
+      setAutoRotate(true);
+      setLeftOpen(false);
+      setRightOpen(false);
+    },
+    [pushHistory],
+  );
+
+  const handleSelectRegion = useCallback(
+    (region: AnatomyRegion) => {
+      pushHistory();
+      setSelectedRegion(region);
+      setSelectedRegionPart(null);
+      setIsolateRegionPart(false);
+      setRegionLayers({
+        bones: true,
+        sensory: true,
+        teeth: true,
+        brain: true,
+        muscles: true,
+        vessels: true,
+        nerves: true,
+      });
+      setSelectedOrgan(null);
+      setSelectedBone(null);
+      setSelectedPart(null);
+      setAutoRotate(true);
+      setLeftOpen(false);
+      setRightOpen(false);
+    },
+    [pushHistory],
+  );
+
+  const handleGoBack = useCallback(() => {
+    setHistoryStack((prev) => {
+      if (prev.length === 0) return prev;
+      const last = prev[prev.length - 1];
+      if (last.kind === "organ") {
+        setSelectedOrgan(last.organ);
+        setSelectedBone(null);
+        setSelectedRegion(null);
+      } else if (last.kind === "bone") {
+        setSelectedBone(last.bone);
+        setSelectedOrgan(null);
+        setSelectedRegion(null);
+      } else if (last.kind === "region") {
+        setSelectedRegion(last.region);
+        setSelectedOrgan(null);
+        setSelectedBone(null);
+      } else {
+        setSelectedOrgan(null);
+        setSelectedBone(null);
+        setSelectedRegion(null);
+      }
+      setSelectedPart(null);
+      setSelectedRegionPart(null);
+      setIsolateRegionPart(false);
+      setResetTick((t) => t + 1);
+      return prev.slice(0, -1);
+    });
   }, []);
 
-  const handleSelectBone = useCallback((bone: Bone) => {
-    setSelectedBone(bone);
-    setSelectedOrgan(null);
-    setSelectedRegion(null);
-    setSelectedRegionPart(null);
-    setSelectedPart(null);
-    setAutoRotate(true);
-    setLeftOpen(false);
-    setRightOpen(false);
-  }, []);
-
-  const handleSelectRegion = useCallback((region: AnatomyRegion) => {
-    setSelectedRegion(region);
-    setSelectedRegionPart(null);
-    setIsolateRegionPart(false);
+  const handleResetLayers = useCallback(() => {
+    setLayers({
+      skin: true,
+      muscles: true,
+      skeleton: true,
+      vessels: true,
+      nerves: true,
+      lymph: true,
+      organs: true,
+    });
+    setSkinSolid(false);
     setRegionLayers({
       bones: true,
       sensory: true,
@@ -207,12 +297,8 @@ export default function AnatomyLabPage() {
       vessels: true,
       nerves: true,
     });
-    setSelectedOrgan(null);
-    setSelectedBone(null);
-    setSelectedPart(null);
-    setAutoRotate(true);
-    setLeftOpen(false);
-    setRightOpen(false);
+    setIsolateRegionPart(false);
+    setSelectedSystemSlug(null);
   }, []);
 
   const handleSelectSystemCard = useCallback((sys: AnatomySystem) => {
@@ -588,6 +674,10 @@ export default function AnatomyLabPage() {
                 hasSelectedTarget={Boolean(
                   selectedOrgan || selectedBone || selectedRegion,
                 )}
+                canGoBack={historyStack.length > 0}
+                onGoBack={handleGoBack}
+                onBackToBody={handleBackToBody}
+                onResetLayers={handleResetLayers}
                 isAnimationPlaying={isAnimationPlaying}
                 onToggleAnimation={() => setIsAnimationPlaying((p) => !p)}
                 onReplayAnimation={() => {

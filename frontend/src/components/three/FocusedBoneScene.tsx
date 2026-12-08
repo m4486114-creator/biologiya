@@ -56,12 +56,19 @@ export function FocusedBoneScene({ bone }: FocusedBoneSceneProps) {
             mat.emissiveIntensity = 0.55;
             mat.opacity = 1.0;
             mat.transparent = false;
+            mat.depthWrite = true;
+            mat.side = THREE.FrontSide;
+            child.renderOrder = 0;
           } else {
             mat.emissive.setHex(0x000000);
             mat.emissiveIntensity = 0.0;
-            mat.opacity = 0.35;
+            mat.opacity = 0.28;
             mat.transparent = true;
+            mat.depthWrite = false;
+            mat.side = THREE.FrontSide;
+            child.renderOrder = 5;
           }
+          mat.needsUpdate = true;
         }
       }
     });

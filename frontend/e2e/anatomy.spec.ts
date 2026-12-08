@@ -258,7 +258,13 @@ test.describe("3D Human Anatomy Lab E2E", () => {
       "Oyoq barmoq suyaklari",
     );
 
-    await page.getByTestId("back-to-body-btn").click();
+    // Verify Orqaga (Back) returns to Arm, Reset Layers & To'liq tana work
+    await page.getByTestId("ctrl-go-back").click();
+    await expect(page.getByTestId("region-title-uz")).toContainText(
+      "Qo‘l va yelka kamari",
+    );
+    await page.getByTestId("ctrl-reset-layers").click();
+    await page.getByTestId("ctrl-back-to-body").click();
     await expect(page.locator("canvas")).toBeVisible();
     expect(errors).toEqual([]);
   });

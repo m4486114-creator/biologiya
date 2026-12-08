@@ -156,27 +156,53 @@ export function FocusedRegionScene({
       for (const m of mats) {
         const mat = m as THREE.MeshStandardMaterial | undefined;
         if (!mat || !("emissive" in mat)) continue;
+        mat.depthTest = true;
+        mat.side = THREE.FrontSide;
         if (isSelected) {
           mat.emissive.setHex(0x14f1d9);
           mat.emissiveIntensity = 0.55;
           mat.opacity = 1.0;
           mat.transparent = false;
+          mat.depthWrite = true;
+          child.renderOrder = 0;
         } else if (isHovered) {
           mat.emissive.setHex(0x38bdf8);
           mat.emissiveIntensity = 0.35;
+          mat.opacity = 1.0;
+          mat.transparent = false;
+          mat.depthWrite = true;
+          child.renderOrder = 0;
         } else if (selectedPart && !isolatePart) {
           mat.emissive.setHex(0x000000);
           mat.emissiveIntensity = 0.0;
-          mat.opacity = 0.32;
+          mat.opacity = 0.26;
           mat.transparent = true;
+          mat.depthWrite = false;
+          child.renderOrder = 5;
         } else {
           mat.emissive.setHex(0x000000);
           mat.emissiveIntensity = 0.0;
-          if (!child.name.includes("Meninges") && !child.name.includes("Sinus")) {
-            mat.opacity = child.name.includes("Muscles") ? 0.85 : 1.0;
-            mat.transparent = child.name.includes("Muscles");
+          const isOverlay =
+            child.name.includes("Meninges") ||
+            child.name.includes("Sinus") ||
+            child.name.includes("Muscles");
+          if (isOverlay) {
+            mat.opacity = child.name.includes("Meninges")
+              ? 0.24
+              : child.name.includes("Sinus")
+                ? 0.55
+                : 0.85;
+            mat.transparent = true;
+            mat.depthWrite = false;
+            child.renderOrder = 6;
+          } else {
+            mat.opacity = 1.0;
+            mat.transparent = false;
+            mat.depthWrite = true;
+            child.renderOrder = 0;
           }
         }
+        mat.needsUpdate = true;
       }
     });
   }, [
@@ -237,3 +263,4 @@ export function FocusedRegionScene({
     </group>
   );
 }
+

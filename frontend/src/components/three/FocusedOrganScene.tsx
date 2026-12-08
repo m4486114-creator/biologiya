@@ -47,10 +47,19 @@ export function FocusedOrganScene({
     const clone = gltf.scene.clone(true);
     clone.traverse((child) => {
       if (child instanceof THREE.Mesh) {
+        const cloneMat = (m: THREE.Material) => {
+          const cloned = m.clone() as THREE.MeshStandardMaterial;
+          cloned.depthTest = true;
+          cloned.depthWrite = true;
+          cloned.transparent = false;
+          cloned.opacity = 1.0;
+          cloned.side = THREE.FrontSide;
+          return cloned;
+        };
         if (Array.isArray(child.material)) {
-          child.material = child.material.map((m) => m.clone());
+          child.material = child.material.map(cloneMat);
         } else if (child.material) {
-          child.material = child.material.clone();
+          child.material = cloneMat(child.material);
         }
       }
     });
@@ -142,9 +151,34 @@ export function FocusedOrganScene({
     };
   }, [hoveredPartId]);
 
-  useFrame((_, delta) => {
-    if (mixerRef.current && isPlaying) {
+  useFrame(({ clock }, delta) => {
+    if (!isPlaying) return;
+    if (mixerRef.current && gltf.animations.length > 0) {
       mixerRef.current.update(Math.min(delta, 0.05));
+    } else if (groupRef.current) {
+      const t = clock.getElapsedTime();
+      if (organ.slug === "heart") {
+        const beat = 1 + 0.045 * Math.pow(Math.max(0, Math.sin(t * 4.2)), 4);
+        groupRef.current.scale.setScalar(normalizedScale * beat);
+      } else if (organ.slug === "lungs") {
+        const breath = 1 + 0.03 * Math.sin(t * 1.6);
+        groupRef.current.scale.set(
+          normalizedScale * breath,
+          normalizedScale * (1 + 0.018 * Math.sin(t * 1.6)),
+          normalizedScale * breath,
+        );
+      } else if (
+        organ.slug === "stomach" ||
+        organ.slug === "small-intestine" ||
+        organ.slug === "large-intestine"
+      ) {
+        const wave = 1 + 0.018 * Math.sin(t * 2.0);
+        groupRef.current.scale.set(
+          normalizedScale * wave,
+          normalizedScale * (2 - wave),
+          normalizedScale * wave,
+        );
+      }
     }
   });
 

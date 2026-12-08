@@ -2,7 +2,9 @@
 
 import React from "react";
 import {
+  ArrowLeft,
   Hand,
+  Layers,
   Pause,
   Play,
   RefreshCw,
@@ -21,6 +23,10 @@ interface ViewportControlsProps {
   onZoomOut: () => void;
   onResetView: () => void;
   hasSelectedTarget: boolean;
+  canGoBack?: boolean;
+  onGoBack?: () => void;
+  onBackToBody?: () => void;
+  onResetLayers?: () => void;
   isAnimationPlaying: boolean;
   onToggleAnimation: () => void;
   onReplayAnimation: () => void;
@@ -44,6 +50,10 @@ export function ViewportControls({
   onZoomOut,
   onResetView,
   hasSelectedTarget,
+  canGoBack = false,
+  onGoBack,
+  onBackToBody,
+  onResetLayers,
   isAnimationPlaying,
   onToggleAnimation,
   onReplayAnimation,
@@ -54,8 +64,31 @@ export function ViewportControls({
       style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
       className="pointer-events-none absolute inset-x-0 bottom-2 z-20 flex flex-col items-center gap-1.5 px-2 sm:bottom-3 sm:gap-2 sm:px-3"
     >
-      {/* Camera angle presets */}
+      {/* Camera angle presets + compact back/reset navigation */}
       <div className="pointer-events-auto flex max-w-[calc(100vw-1rem)] flex-wrap items-center justify-center gap-0.5 rounded-xl border border-cyan-500/20 bg-[#070d1a]/88 px-1.5 py-1 backdrop-blur-md sm:gap-1 sm:px-2">
+        {canGoBack && onGoBack && (
+          <button
+            type="button"
+            data-testid="ctrl-go-back"
+            onClick={onGoBack}
+            title="Orqaga qaytish"
+            className="inline-flex min-h-[30px] items-center gap-1 rounded-lg bg-slate-800/80 px-2 py-1 text-[11px] font-medium text-cyan-200 transition hover:bg-cyan-500/20"
+          >
+            <ArrowLeft className="h-3 w-3" />
+            <span>Orqaga</span>
+          </button>
+        )}
+        {hasSelectedTarget && onBackToBody && (
+          <button
+            type="button"
+            data-testid="ctrl-back-to-body"
+            onClick={onBackToBody}
+            title="To‘liq tanaga qaytish"
+            className="min-h-[30px] rounded-lg bg-cyan-500/15 px-2 py-1 text-[11px] font-medium text-cyan-200 ring-1 ring-cyan-500/30 transition hover:bg-cyan-500/25"
+          >
+            To‘liq tana
+          </button>
+        )}
         {PRESETS.map((p) => (
           <button
             key={p.id}
@@ -66,6 +99,18 @@ export function ViewportControls({
             {p.label}
           </button>
         ))}
+        {onResetLayers && (
+          <button
+            type="button"
+            data-testid="ctrl-reset-layers"
+            onClick={onResetLayers}
+            title="Qatlamlarni qayta tiklash"
+            className="inline-flex min-h-[30px] items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-medium text-slate-300 transition hover:bg-slate-800 hover:text-cyan-200"
+          >
+            <Layers className="h-3 w-3" />
+            <span className="hidden sm:inline">Qatlamlar</span>
+          </button>
+        )}
       </div>
 
       {/* Primary unified rotation / zoom / animation bar */}

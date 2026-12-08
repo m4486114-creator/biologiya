@@ -116,19 +116,30 @@ export function BodyScene({
             cloned.transparent = true;
             cloned.opacity = 0.36;
             cloned.depthWrite = false;
+            cloned.depthTest = true;
+            cloned.side = THREE.FrontSide;
             cloned.roughness = 0.56;
             cloned.metalness = 0.02;
-          } else if (child.name.startsWith("Skeleton_")) {
-            cloned.roughness = 0.56;
-            cloned.metalness = 0.03;
-          } else if (
-            child.name.startsWith("Organ_") ||
-            child.name.startsWith("Heart_") ||
-            child.name.startsWith("Liver_") ||
-            child.name.startsWith("Stomach_")
-          ) {
-            cloned.roughness = 0.32;
-            cloned.metalness = 0.05;
+            child.renderOrder = 10;
+          } else {
+            cloned.transparent = false;
+            cloned.opacity = 1.0;
+            cloned.depthWrite = true;
+            cloned.depthTest = true;
+            cloned.side = THREE.FrontSide;
+            child.renderOrder = 0;
+            if (child.name.startsWith("Skeleton_")) {
+              cloned.roughness = 0.56;
+              cloned.metalness = 0.03;
+            } else if (
+              child.name.startsWith("Organ_") ||
+              child.name.startsWith("Heart_") ||
+              child.name.startsWith("Liver_") ||
+              child.name.startsWith("Stomach_")
+            ) {
+              cloned.roughness = 0.32;
+              cloned.metalness = 0.05;
+            }
           }
           return cloned;
         };
@@ -255,12 +266,12 @@ export function BodyScene({
       animRefs.current.lungs.scale.set(breath, 1 + 0.02 * Math.sin(t * 1.6), breath);
     }
     if (layers.nerves && animRefs.current.nerves.length > 0) {
-      const lum = 0.22 + 0.18 * (0.5 + 0.5 * Math.sin(t * 3.5));
+      const lum = 0.20 + 0.05 * Math.sin(t * 2.0);
       for (const m of animRefs.current.nerves) {
         if (hoveredName !== m.name && !Array.isArray(m.material)) {
           const mat = m.material as THREE.MeshStandardMaterial;
           if ("emissive" in mat) {
-            mat.emissive.setHSL(0.13, 0.95, lum);
+            mat.emissive.setHSL(0.13, 0.85, lum);
           }
         }
       }
