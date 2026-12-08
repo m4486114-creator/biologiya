@@ -7,7 +7,7 @@ const inter = Inter({ subsets: ["latin"] });
 export const metadata: Metadata = {
   title: "BIOLOGIYA · 3D Inson Anatomiyasi Laboratoriyasi",
   description:
-    "Interaktiv 3D inson tanasi, 206 ta suyak va barcha ichki organlar anatomiyasi platformasi",
+    "Interaktiv 3D inson tanasi, skelet, anatomik hududlar va barcha ichki organlar laboratoriyasi",
 };
 
 export const viewport: Viewport = {

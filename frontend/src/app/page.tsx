@@ -509,11 +509,9 @@ export default function AnatomyLabPage() {
       <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden lg:flex-row">
         <OrganSidebar
           organs={filteredOrgans}
-          bones={bones}
           systems={systems}
           regions={ANATOMY_REGIONS}
           selectedOrgan={selectedOrgan}
-          selectedBone={selectedBone}
           selectedRegion={selectedRegion}
           selectedSystemSlug={selectedSystemSlug}
           searchQuery={searchQuery}
@@ -522,7 +520,6 @@ export default function AnatomyLabPage() {
           onSystemChange={setSelectedSystem}
           onSelectSystemCard={handleSelectSystemCard}
           onSelectOrgan={handleSelectOrgan}
-          onSelectBone={handleSelectBone}
           onSelectRegion={handleSelectRegion}
           isOpen={leftOpen}
           onClose={() => setLeftOpen(false)}
@@ -536,7 +533,7 @@ export default function AnatomyLabPage() {
             <div className="flex h-full w-full flex-col items-center justify-center gap-3 text-slate-300">
               <Loader2 className="h-8 w-8 animate-spin text-cyan-400" />
               <p className="text-xs font-medium">
-                Anatomik ma’lumotlar (206 suyak, 13 organ) yuklanmoqda...
+                Anatomik ma’lumotlar (13 organ va 8 hudud) yuklanmoqda...
               </p>
             </div>
           ) : error ? (
@@ -866,7 +863,7 @@ export default function AnatomyLabPage() {
             <div className="space-y-2">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-semibold text-cyan-200">
-                  Tezkor tanlash (13 organ · 206 suyak)
+                  Tezkor tanlash (13 organ · 8 hudud)
                 </span>
                 <button
                   type="button"
