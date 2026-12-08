@@ -4,6 +4,10 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { ThreeEvent, useFrame } from "@react-three/fiber";
 import { useGLTF } from "@react-three/drei";
 import * as THREE from "three";
+import {
+  applyNaturalSelectionState,
+  snapshotMaterialOriginals,
+} from "@/lib/selectionHighlight";
 import type { Bone, LayerVisibility, Organ } from "@/types/anatomy";
 
 interface BodySceneProps {
@@ -137,10 +141,11 @@ export function BodyScene({
               child.name.startsWith("Liver_") ||
               child.name.startsWith("Stomach_")
             ) {
-              cloned.roughness = 0.32;
-              cloned.metalness = 0.05;
+              cloned.roughness = 0.36;
+              cloned.metalness = 0.03;
             }
           }
+          snapshotMaterialOriginals(cloned);
           return cloned;
         };
 
@@ -212,28 +217,18 @@ export function BodyScene({
       }
 
       if (child instanceof THREE.Mesh) {
+        if (child.name.startsWith("Skin_")) return;
         const ownerOrgan = resolveOrganFromObject(child, organsByMeshId);
-        const mat = child.material as THREE.MeshStandardMaterial | undefined;
-        if (mat && "emissive" in mat) {
-          if (ownerOrgan && selectedOrgan?.slug === ownerOrgan.slug) {
-            mat.emissive.setHex(0x14f1d9);
-            mat.emissiveIntensity = 0.55;
-          } else if (
-            selectedBone &&
-            child.name.startsWith(selectedBone.meshId)
-          ) {
-            mat.emissive.setHex(0x14f1d9);
-            mat.emissiveIntensity = 0.6;
-          } else if (ownerOrgan && hoveredName === ownerOrgan.slug) {
-            mat.emissive.setHex(0x38bdf8);
-            mat.emissiveIntensity = 0.45;
-          } else if (hoveredName && child.name === hoveredName) {
-            mat.emissive.setHex(0x38bdf8);
-            mat.emissiveIntensity = 0.4;
-          } else {
-            mat.emissive.setHex(0x000000);
-            mat.emissiveIntensity = 0.0;
-          }
+        if (ownerOrgan && selectedOrgan?.slug === ownerOrgan.slug) {
+          applyNaturalSelectionState(child, "selected");
+        } else if (selectedBone && child.name.startsWith(selectedBone.meshId)) {
+          applyNaturalSelectionState(child, "selected");
+        } else if (ownerOrgan && hoveredName === ownerOrgan.slug) {
+          applyNaturalSelectionState(child, "hovered");
+        } else if (hoveredName && child.name === hoveredName) {
+          applyNaturalSelectionState(child, "hovered");
+        } else {
+          applyNaturalSelectionState(child, "normal");
         }
       }
     });
@@ -264,17 +259,6 @@ export function BodyScene({
     if (animRefs.current.lungs) {
       const breath = 1 + 0.035 * Math.sin(t * 1.6);
       animRefs.current.lungs.scale.set(breath, 1 + 0.02 * Math.sin(t * 1.6), breath);
-    }
-    if (layers.nerves && animRefs.current.nerves.length > 0) {
-      const lum = 0.20 + 0.05 * Math.sin(t * 2.0);
-      for (const m of animRefs.current.nerves) {
-        if (hoveredName !== m.name && !Array.isArray(m.material)) {
-          const mat = m.material as THREE.MeshStandardMaterial;
-          if ("emissive" in mat) {
-            mat.emissive.setHSL(0.13, 0.85, lum);
-          }
-        }
-      }
     }
   });
 

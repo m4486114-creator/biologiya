@@ -4,6 +4,10 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { ThreeEvent, useFrame } from "@react-three/fiber";
 import { useGLTF } from "@react-three/drei";
 import * as THREE from "three";
+import {
+  applyNaturalSelectionState,
+  snapshotMaterialOriginals,
+} from "@/lib/selectionHighlight";
 import type { InternalPart, Organ } from "@/types/anatomy";
 
 interface FocusedOrganSceneProps {
@@ -54,6 +58,7 @@ export function FocusedOrganScene({
           cloned.transparent = false;
           cloned.opacity = 1.0;
           cloned.side = THREE.FrontSide;
+          snapshotMaterialOriginals(cloned);
           return cloned;
         };
         if (Array.isArray(child.material)) {
@@ -122,23 +127,17 @@ export function FocusedOrganScene({
     };
   }, [sceneClone, organ.modelUrl]);
 
-  // Highlight selected or hovered internal part
+  // Highlight selected or hovered internal part with natural darkening + subtle outline
   useEffect(() => {
     sceneClone.traverse((child) => {
       if (child instanceof THREE.Mesh) {
         const part = matchInternalPart(child.name, organ.internalParts);
-        const mat = child.material as THREE.MeshStandardMaterial | undefined;
-        if (mat && "emissive" in mat) {
-          if (part && selectedPartId === part.id) {
-            mat.emissive.setHex(0x38bdf8);
-            mat.emissiveIntensity = 0.6;
-          } else if (part && hoveredPartId === part.id) {
-            mat.emissive.setHex(0xfbbf24);
-            mat.emissiveIntensity = 0.4;
-          } else {
-            mat.emissive.setHex(0x000000);
-            mat.emissiveIntensity = 0.0;
-          }
+        if (part && selectedPartId === part.id) {
+          applyNaturalSelectionState(child, "selected");
+        } else if (part && hoveredPartId === part.id) {
+          applyNaturalSelectionState(child, "hovered");
+        } else {
+          applyNaturalSelectionState(child, "normal");
         }
       }
     });

@@ -3,6 +3,10 @@
 import React, { useEffect, useMemo } from "react";
 import { useGLTF } from "@react-three/drei";
 import * as THREE from "three";
+import {
+  applyNaturalSelectionState,
+  snapshotMaterialOriginals,
+} from "@/lib/selectionHighlight";
 import type { Bone } from "@/types/anatomy";
 
 interface FocusedBoneSceneProps {
@@ -17,9 +21,14 @@ export function FocusedBoneScene({ bone }: FocusedBoneSceneProps) {
     clone.traverse((child) => {
       if (child instanceof THREE.Mesh) {
         if (Array.isArray(child.material)) {
-          child.material = child.material.map((m) => m.clone());
+          child.material = child.material.map((m) => {
+            const c = m.clone();
+            snapshotMaterialOriginals(c);
+            return c;
+          });
         } else if (child.material) {
           child.material = child.material.clone();
+          snapshotMaterialOriginals(child.material);
         }
       }
     });
@@ -52,16 +61,14 @@ export function FocusedBoneScene({ bone }: FocusedBoneSceneProps) {
         if (mat && "emissive" in mat) {
           const isMatch = child.name.startsWith(bone.meshId);
           if (isMatch) {
-            mat.emissive.setHex(0x14f1d9);
-            mat.emissiveIntensity = 0.55;
+            applyNaturalSelectionState(child, "selected");
             mat.opacity = 1.0;
             mat.transparent = false;
             mat.depthWrite = true;
             mat.side = THREE.FrontSide;
             child.renderOrder = 0;
           } else {
-            mat.emissive.setHex(0x000000);
-            mat.emissiveIntensity = 0.0;
+            applyNaturalSelectionState(child, "normal");
             mat.opacity = 0.28;
             mat.transparent = true;
             mat.depthWrite = false;
