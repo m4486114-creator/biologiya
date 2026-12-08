@@ -154,7 +154,8 @@ export default function AnatomyLabPage() {
     setSelectedPart(null);
     setAutoRotate(true);
     setIsAnimationPlaying(true);
-    setRightOpen(true);
+    setLeftOpen(false);
+    setRightOpen(false);
   }, []);
 
   const handleSelectBone = useCallback((bone: Bone) => {
@@ -162,7 +163,8 @@ export default function AnatomyLabPage() {
     setSelectedOrgan(null);
     setSelectedPart(null);
     setAutoRotate(true);
-    setRightOpen(true);
+    setLeftOpen(false);
+    setRightOpen(false);
   }, []);
 
   const handleSelectSystemCard = useCallback((sys: AnatomySystem) => {
@@ -281,7 +283,10 @@ export default function AnatomyLabPage() {
     >
       <IntroSplash />
       {/* Top Bar */}
-      <header className="relative z-20 flex items-center justify-between gap-2 border-b border-cyan-500/20 bg-[#070d1a]/95 px-2.5 py-2 backdrop-blur-xl sm:px-4">
+      <header
+        style={{ paddingTop: "max(0.5rem, env(safe-area-inset-top))" }}
+        className="relative z-20 flex items-center justify-between gap-2 border-b border-cyan-500/20 bg-[#070d1a]/95 px-2.5 pb-2 backdrop-blur-xl sm:px-4"
+      >
         <div className="flex min-w-0 items-center gap-2">
           <button
             type="button"
@@ -529,31 +534,43 @@ export default function AnatomyLabPage() {
           )}
         </main>
 
-        {/* Mobile 30% Always-Visible Compact Info Strip */}
+        {/* Mobile 30% Always-Visible Scrollable Info Panel */}
         <section
           data-testid="mobile-info-strip"
           aria-label="Qisqacha ma'lumot"
-          style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
-          className="flex min-h-0 flex-[3] flex-col overflow-y-auto border-t border-cyan-500/25 bg-[#070d1a]/95 px-3 py-2.5 text-xs lg:hidden"
+          style={{ paddingBottom: "max(0.5rem, env(safe-area-inset-bottom))" }}
+          className="flex min-h-0 flex-[3] flex-col overflow-y-auto border-t border-cyan-500/25 bg-[#070d1a]/95 px-3 py-2 text-xs lg:hidden"
         >
           {selectedOrgan ? (
-            <div className="space-y-1.5">
+            <div className="space-y-2">
               <div className="flex items-center justify-between gap-2">
                 <div className="min-w-0">
-                  <div className="truncate text-sm font-bold text-white">
+                  <div
+                    data-testid="mobile-organ-title-uz"
+                    className="truncate text-sm font-bold text-white"
+                  >
                     {selectedOrgan.nameUz}{" "}
                     <span className="text-[11px] font-normal italic text-cyan-300">
                       ({selectedOrgan.nameLatin})
                     </span>
                   </div>
                 </div>
-                <button
-                  type="button"
-                  onClick={handleBackToBody}
-                  className="shrink-0 rounded-lg bg-slate-900 px-2 py-1 text-[10px] font-medium text-cyan-300 ring-1 ring-cyan-500/30"
-                >
-                  To‘liq tana
-                </button>
+                <div className="flex shrink-0 items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setRightOpen(true)}
+                    className="rounded-lg bg-cyan-500/15 px-2 py-1 text-[10px] font-medium text-cyan-300 ring-1 ring-cyan-400/30"
+                  >
+                    Batafsil
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleBackToBody}
+                    className="rounded-lg bg-slate-900 px-2 py-1 text-[10px] font-medium text-slate-200 ring-1 ring-slate-700"
+                  >
+                    To‘liq tana
+                  </button>
+                </div>
               </div>
               <p className="text-[11px] leading-relaxed text-slate-300">
                 <strong className="text-cyan-300">Vazifasi:</strong>{" "}
@@ -563,23 +580,62 @@ export default function AnatomyLabPage() {
                 <strong className="text-slate-200">Joylashuvi:</strong>{" "}
                 {selectedOrgan.locationUz}
               </p>
+              {selectedOrgan.internalParts.length > 0 && (
+                <div className="space-y-1 pt-0.5">
+                  <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                    Ichki qismlar ({selectedOrgan.internalParts.length})
+                  </div>
+                  <div className="flex flex-wrap gap-1">
+                    {selectedOrgan.internalParts.map((part) => (
+                      <button
+                        key={part.id}
+                        type="button"
+                        onClick={() =>
+                          setSelectedPart(
+                            selectedPart?.id === part.id ? null : part,
+                          )
+                        }
+                        className={`rounded-md px-2 py-0.5 text-[10px] font-medium transition ${
+                          selectedPart?.id === part.id
+                            ? "bg-cyan-500/25 text-cyan-200 ring-1 ring-cyan-400/50"
+                            : "bg-slate-900 text-slate-300 ring-1 ring-slate-800"
+                        }`}
+                      >
+                        {part.nameUz}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
           ) : selectedBone ? (
             <div className="space-y-1.5">
               <div className="flex items-center justify-between gap-2">
-                <div className="truncate text-sm font-bold text-white">
+                <div
+                  data-testid="mobile-bone-title-uz"
+                  className="truncate text-sm font-bold text-white"
+                >
                   {selectedBone.nameUz}{" "}
                   <span className="text-[11px] font-normal italic text-cyan-300">
                     ({selectedBone.nameLatin})
                   </span>
                 </div>
-                <button
-                  type="button"
-                  onClick={handleBackToBody}
-                  className="shrink-0 rounded-lg bg-slate-900 px-2 py-1 text-[10px] font-medium text-cyan-300 ring-1 ring-cyan-500/30"
-                >
-                  To‘liq tana
-                </button>
+                <div className="flex shrink-0 items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setRightOpen(true)}
+                    className="rounded-lg bg-cyan-500/15 px-2 py-1 text-[10px] font-medium text-cyan-300 ring-1 ring-cyan-400/30"
+                  >
+                    Batafsil
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleBackToBody}
+                    className="rounded-lg bg-slate-900 px-2 py-1 text-[10px] font-medium text-slate-200 ring-1 ring-slate-700"
+                  >
+                    To‘liq tana
+                  </button>
+                </div>
               </div>
               <p className="text-[11px] leading-relaxed text-slate-300">
                 {selectedBone.functionUz}
@@ -604,7 +660,7 @@ export default function AnatomyLabPage() {
                 </button>
               </div>
               <div className="flex flex-wrap gap-1.5">
-                {organs.slice(0, 6).map((o) => (
+                {organs.slice(0, 8).map((o) => (
                   <button
                     key={o.slug}
                     type="button"

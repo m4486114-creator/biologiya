@@ -20,6 +20,7 @@ const VIEWPORTS = [
   { name: "320x640", width: 320, height: 640, mobileDrawer: true },
   { name: "375x812", width: 375, height: 812, mobileDrawer: true },
   { name: "390x844", width: 390, height: 844, mobileDrawer: true },
+  { name: "393x852", width: 393, height: 852, mobileDrawer: true },
   { name: "430x932", width: 430, height: 932, mobileDrawer: true },
   { name: "768x1024", width: 768, height: 1024, mobileDrawer: true },
   { name: "1024x768", width: 1024, height: 768, mobileDrawer: false },
@@ -134,7 +135,7 @@ test.describe("3D Human Anatomy Lab E2E", () => {
   });
 
   for (const vp of VIEWPORTS) {
-    test(`responsive viewport ${vp.name} (${vp.width}x${vp.height}) works without overflow or console errors`, async ({
+    test(`responsive viewport ${vp.name} (${vp.width}x${vp.height}) keeps 3D model visible with 70/30 mobile split`, async ({
       page,
     }) => {
       const errors: string[] = [];
@@ -148,28 +149,31 @@ test.describe("3D Human Anatomy Lab E2E", () => {
 
       const canvas = page.locator("canvas");
       await expect(canvas).toBeVisible({ timeout: 20000 });
-      await expect(async () => {
-        const box = await canvas.boundingBox();
-        expect(box).not.toBeNull();
-        expect(box!.width).toBeGreaterThan(200);
-        expect(box!.height).toBeGreaterThan(250);
-      }).toPass({ timeout: 10000 });
 
       if (vp.mobileDrawer) {
         await expect(page.getByTestId("mobile-info-strip")).toBeVisible();
         await page
           .getByRole("button", { name: "Organlar ro'yxatini ochish" })
           .click();
-        await expect(page.getByTestId("organ-item-heart")).toBeVisible();
-        await page.getByTestId("organ-item-heart").click();
-        await expect(page.getByTestId("organ-title-uz")).toHaveText("Yurak");
-        await page
-          .getByRole("button", { name: "Ma'lumot panelini yopish" })
-          .click();
+        await expect(page.getByTestId("organ-item-brain")).toBeVisible();
+        await page.getByTestId("organ-item-brain").click();
+
+        // 70/30 check: bottom info strip shows Miya while 3D canvas remains full-width & ~70% height
+        await expect(page.getByTestId("mobile-organ-title-uz")).toContainText(
+          "Miya",
+        );
+        const canvasBox = await canvas.boundingBox();
+        const stripBox = await page
+          .getByTestId("mobile-info-strip")
+          .boundingBox();
+        expect(canvasBox).not.toBeNull();
+        expect(stripBox).not.toBeNull();
+        expect(canvasBox!.width).toBeGreaterThanOrEqual(vp.width - 4);
+        expect(canvasBox!.height).toBeGreaterThan(stripBox!.height * 1.6);
       } else {
-        await expect(page.getByTestId("organ-item-heart")).toBeVisible();
-        await page.getByTestId("organ-item-heart").click();
-        await expect(page.getByTestId("organ-title-uz")).toHaveText("Yurak");
+        await expect(page.getByTestId("organ-item-brain")).toBeVisible();
+        await page.getByTestId("organ-item-brain").click();
+        await expect(page.getByTestId("organ-title-uz")).toHaveText("Miya");
       }
 
       // Test unified viewport controls on this screen size

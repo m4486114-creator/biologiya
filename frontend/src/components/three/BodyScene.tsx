@@ -113,9 +113,9 @@ export function BodyScene({
           const cloned = m.clone() as THREE.MeshStandardMaterial;
           if (child.name.startsWith("Skin_")) {
             cloned.color.setHex(0xe8b496);
-            cloned.transparent = !skinSolid;
-            cloned.opacity = skinSolid ? 0.96 : 0.36;
-            cloned.depthWrite = skinSolid;
+            cloned.transparent = true;
+            cloned.opacity = 0.36;
+            cloned.depthWrite = false;
             cloned.roughness = 0.56;
             cloned.metalness = 0.02;
           } else if (child.name.startsWith("Skeleton_")) {
