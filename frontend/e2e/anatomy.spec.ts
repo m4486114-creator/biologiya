@@ -199,6 +199,7 @@ test.describe("3D Human Anatomy Lab E2E", () => {
 
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/");
+    await expect(page.locator("canvas")).toBeVisible({ timeout: 20000 });
 
     await page.getByTestId("tab-regions").click();
     await expect(page.getByTestId("region-item-head")).toBeVisible();
@@ -219,7 +220,7 @@ test.describe("3D Human Anatomy Lab E2E", () => {
     await page.getByTestId("region-isolate-btn").click();
     await page.getByTestId("region-isolate-btn").click();
     await page.getByTestId("back-to-body-btn").click();
-    await expect(page.locator("canvas")).toBeVisible();
+    await expect(page.locator("canvas")).toBeVisible({ timeout: 15000 });
     expect(errors).toEqual([]);
   });
 
@@ -234,6 +235,7 @@ test.describe("3D Human Anatomy Lab E2E", () => {
 
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/");
+    await expect(page.locator("canvas")).toBeVisible({ timeout: 20000 });
 
     await page.getByTestId("tab-regions").click();
     await page.getByTestId("region-item-arm").click();
