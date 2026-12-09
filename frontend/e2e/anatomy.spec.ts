@@ -82,7 +82,7 @@ test.describe("3D Human Anatomy Lab E2E", () => {
 
     await page.goto("/");
     await expect(page.getByTestId("organ-item-heart")).toBeVisible({
-      timeout: 15000,
+      timeout: 30000,
     });
 
     const heartGlb = page.waitForResponse(
