@@ -1,16 +1,20 @@
 "use client";
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import {
   AlertCircle,
   BookOpen,
   Layers,
   List,
   Loader2,
+  LogIn,
+  LogOut,
   Maximize2,
   Minimize2,
   Monitor,
   RefreshCw,
+  ShieldCheck,
 } from "lucide-react";
 import { AnatomyCanvas } from "@/components/three/AnatomyCanvas";
 import { BiologiyaLogo } from "@/components/ui/BiologiyaLogo";
@@ -18,7 +22,15 @@ import { IntroSplash } from "@/components/ui/IntroSplash";
 import { OrganInfoPanel } from "@/components/ui/OrganInfoPanel";
 import { OrganSidebar } from "@/components/ui/OrganSidebar";
 import { ViewportControls } from "@/components/ui/ViewportControls";
+import { UI_TEXT, type Lang } from "@/i18n/translations";
 import { fetchBones, fetchOrgans, fetchSystems } from "@/lib/api";
+import {
+  fetchAuthStatus,
+  fetchCurrentUser,
+  getGoogleLoginUrl,
+  logoutUser,
+  type AuthUser,
+} from "@/lib/auth";
 import {
   ANATOMY_REGIONS,
   type AnatomyRegion,
@@ -119,6 +131,33 @@ export default function AnatomyLabPage() {
   const [rightOpen, setRightOpen] = useState(false);
   const [boardMode, setBoardMode] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [lang, setLang] = useState<Lang>("uz");
+  const [authUser, setAuthUser] = useState<AuthUser | null>(null);
+  const [googleConfigured, setGoogleConfigured] = useState(false);
+  const [authNotice, setAuthNotice] = useState<string | null>(null);
+
+  useEffect(() => {
+    queueMicrotask(() => {
+      if (typeof window !== "undefined") {
+        const saved = window.localStorage.getItem("biologiya_lang");
+        const initialLang: Lang =
+          saved === "uz" || saved === "ru" || saved === "en" ? saved : "uz";
+        if (initialLang !== "uz") setLang(initialLang);
+        if (window.location.search.includes("auth_error=not_configured")) {
+          setAuthNotice(UI_TEXT[initialLang].oauthNotConfigured);
+        }
+      }
+    });
+    fetchCurrentUser().then((u) => setAuthUser(u));
+    fetchAuthStatus().then((s) => setGoogleConfigured(s.googleConfigured));
+  }, []);
+
+  const changeLang = useCallback((next: Lang) => {
+    setLang(next);
+    if (typeof window !== "undefined") {
+      window.localStorage.setItem("biologiya_lang", next);
+    }
+  }, []);
 
   useEffect(() => {
     const onFsChange = () => {
@@ -465,7 +504,7 @@ export default function AnatomyLabPage() {
           <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
             <BiologiyaLogo size={24} />
             <h1 className="truncate text-[11px] font-bold tracking-wider text-white sm:text-sm">
-              BIOLOGIYA · 3D ANATOMIYA LAB
+              BIOLOGIYA · {UI_TEXT[lang].subtitle}
             </h1>
           </div>
         </div>
@@ -475,7 +514,7 @@ export default function AnatomyLabPage() {
           <div className="hidden flex-wrap items-center gap-1 lg:flex">
             <span className="mr-1 inline-flex items-center gap-1 text-[11px] text-slate-400">
               <Layers className="h-3.5 w-3.5 text-cyan-400" />
-              Qatlamlar:
+              {UI_TEXT[lang].layersLabel}
             </span>
             {LAYER_ITEMS.map((item) => (
               <button
@@ -489,7 +528,7 @@ export default function AnatomyLabPage() {
                     : "bg-slate-900 text-slate-500 hover:text-slate-300"
                 }`}
               >
-                {item.label}
+                {UI_TEXT[lang].layers[item.key] ?? item.label}
               </button>
             ))}
             {layers.skin && (
@@ -503,13 +542,81 @@ export default function AnatomyLabPage() {
                     : "bg-slate-900 text-slate-300 ring-1 ring-slate-700 hover:text-white"
                 }`}
               >
-                {skinSolid ? "Teri: To‘liq" : "Teri: Shaffof"}
+                {skinSolid
+                  ? UI_TEXT[lang].skinSolid
+                  : UI_TEXT[lang].skinTransparent}
               </button>
             )}
           </div>
         )}
 
         <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+          {/* 3-Language Switcher (UZ | RU | EN) */}
+          <div className="hidden items-center rounded-lg bg-slate-900/90 p-0.5 ring-1 ring-slate-800 sm:flex">
+            {(["uz", "ru", "en"] as Lang[]).map((code) => (
+              <button
+                key={code}
+                type="button"
+                data-testid={`lang-switch-${code}`}
+                onClick={() => changeLang(code)}
+                className={`rounded-md px-1.5 py-0.5 text-[10px] font-bold uppercase transition ${
+                  lang === code
+                    ? "bg-cyan-500/25 text-cyan-200 ring-1 ring-cyan-400/40"
+                    : "text-slate-400 hover:text-slate-200"
+                }`}
+              >
+                {code}
+              </button>
+            ))}
+          </div>
+
+          {/* Google Auth / Admin Link */}
+          {authUser ? (
+            <div className="hidden items-center gap-1.5 md:flex">
+              {authUser.role === "admin" && (
+                <Link
+                  href="/admin"
+                  data-testid="nav-admin-link"
+                  className="inline-flex min-h-[34px] items-center gap-1 rounded-lg bg-amber-500/15 px-2.5 py-1 text-[11px] font-semibold text-amber-200 ring-1 ring-amber-400/40 hover:bg-amber-500/25"
+                >
+                  <ShieldCheck className="h-3.5 w-3.5" />
+                  <span>{UI_TEXT[lang].adminPanel}</span>
+                </Link>
+              )}
+              <button
+                type="button"
+                data-testid="auth-logout-btn"
+                onClick={async () => {
+                  await logoutUser();
+                  setAuthUser(null);
+                }}
+                title={`${authUser.name} (${authUser.email})`}
+                className="inline-flex min-h-[34px] items-center gap-1 rounded-lg bg-slate-900 px-2.5 py-1 text-[11px] font-medium text-slate-200 ring-1 ring-slate-700 hover:text-white"
+              >
+                <LogOut className="h-3.5 w-3.5 text-rose-400" />
+                <span className="hidden xl:inline">{UI_TEXT[lang].logout}</span>
+              </button>
+            </div>
+          ) : (
+            <button
+              type="button"
+              data-testid="auth-login-btn"
+              onClick={() => {
+                if (!googleConfigured) {
+                  setAuthNotice(UI_TEXT[lang].oauthNotConfigured);
+                  return;
+                }
+                window.location.href = getGoogleLoginUrl("/");
+              }}
+              className="hidden min-h-[34px] items-center gap-1 rounded-lg bg-cyan-500/15 px-2.5 py-1 text-[11px] font-semibold text-cyan-200 ring-1 ring-cyan-400/40 transition hover:bg-cyan-500/25 md:inline-flex"
+            >
+              <LogIn className="h-3.5 w-3.5" />
+              <span className="hidden xl:inline">
+                {UI_TEXT[lang].loginGoogle}
+              </span>
+            </button>
+          )}
+
           <button
             type="button"
             data-testid="ctrl-board-mode"
@@ -522,7 +629,7 @@ export default function AnatomyLabPage() {
             }`}
           >
             <Monitor className="h-3.5 w-3.5" />
-            <span className="hidden xl:inline">Doska</span>
+            <span className="hidden xl:inline">{UI_TEXT[lang].boardMode}</span>
           </button>
 
           <button
@@ -568,6 +675,7 @@ export default function AnatomyLabPage() {
       {/* Main Workspace: 3 columns on desktop, 70% 3D / 30% Info split on mobile */}
       <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden lg:flex-row">
         <OrganSidebar
+          lang={lang}
           organs={filteredOrgans}
           systems={systems}
           regions={ANATOMY_REGIONS}
@@ -709,6 +817,7 @@ export default function AnatomyLabPage() {
               />
 
               <ViewportControls
+                lang={lang}
                 autoRotate={autoRotate}
                 onToggleAutoRotate={() => setAutoRotate((v) => !v)}
                 onEnableManualRotate={() => setAutoRotate(false)}
@@ -977,6 +1086,18 @@ export default function AnatomyLabPage() {
           onClose={() => setRightOpen(false)}
         />
       </div>
+      {authNotice && (
+        <div className="fixed bottom-4 right-4 z-50 flex max-w-sm items-center gap-2 rounded-xl border border-amber-400/40 bg-[#081224]/95 px-3.5 py-2.5 text-xs text-amber-200 shadow-2xl">
+          <span>{authNotice}</span>
+          <button
+            type="button"
+            onClick={() => setAuthNotice(null)}
+            className="rounded px-1.5 py-0.5 text-[10px] font-semibold text-slate-300 hover:bg-slate-800"
+          >
+            OK
+          </button>
+        </div>
+      )}
     </div>
   );
 }

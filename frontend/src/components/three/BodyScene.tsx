@@ -43,11 +43,71 @@ function resolveBoneFromObject(
   let curr: THREE.Object3D | null = obj;
   while (curr) {
     if (curr.name && curr.name.startsWith("Skeleton_")) {
-      const exact = bones.find((b) => curr!.name.startsWith(b.meshId));
+      const name = curr.name;
+      const side = name.includes("_L")
+        ? "chap"
+        : name.includes("_R")
+          ? "o‘ng"
+          : null;
+
+      // Exact slug/alias mapping for sculpted skeleton meshes
+      const aliasSlug =
+        name.startsWith("Skeleton_Scapula_L")
+          ? "scapula-left"
+          : name.startsWith("Skeleton_Scapula_R")
+            ? "scapula-right"
+            : name.startsWith("Skeleton_Patella_L")
+              ? "patella-left"
+              : name.startsWith("Skeleton_Patella_R")
+                ? "patella-right"
+                : name.startsWith("Skeleton_Hand_L")
+                  ? "metacarpal-1-left"
+                  : name.startsWith("Skeleton_Hand_R")
+                    ? "metacarpal-1-right"
+                    : name.startsWith("Skeleton_Foot_L")
+                      ? "metatarsal-1-left"
+                      : name.startsWith("Skeleton_Foot_R")
+                        ? "metatarsal-1-right"
+                        : name === "Skeleton_Sacrum"
+                          ? "sacrum"
+                          : name === "Skeleton_Teeth"
+                            ? "maxilla-left"
+                            : null;
+      if (aliasSlug) {
+        const aliased = bones.find((b) => b.slug === aliasSlug);
+        if (aliased) return aliased;
+      }
+
+      // Rib side + number matching: Skeleton_Rib_L_5 -> rib-5-left / Skeleton_Rib_5
+      const ribMatch = name.match(/^Skeleton_Rib_([LR])_(\d+)$/);
+      if (ribMatch) {
+        const ribNum = ribMatch[2];
+        const ribSide = ribMatch[1] === "L" ? "left" : "right";
+        const ribBone =
+          bones.find((b) => b.slug === `rib-${ribNum}-${ribSide}`) ??
+          bones.find((b) => b.meshId === `Skeleton_Rib_${ribNum}`);
+        if (ribBone) return ribBone;
+      }
+
+      const exact = bones.find(
+        (b) =>
+          name.startsWith(b.meshId) &&
+          (!side || b.side.toLowerCase().includes(side)),
+      );
       if (exact) return exact;
-      const prefix = curr.name.split("_").slice(0, 2).join("_");
-      const byPrefix = bones.find((b) => b.meshId.startsWith(prefix));
+
+      const anyExact = bones.find((b) => name.startsWith(b.meshId));
+      if (anyExact) return anyExact;
+
+      const prefix = name.split("_").slice(0, 2).join("_");
+      const byPrefix = bones.find(
+        (b) =>
+          b.meshId.startsWith(prefix) &&
+          (!side || b.side.toLowerCase().includes(side)),
+      );
       if (byPrefix) return byPrefix;
+      const anyPrefix = bones.find((b) => b.meshId.startsWith(prefix));
+      if (anyPrefix) return anyPrefix;
     }
     curr = curr.parent;
   }

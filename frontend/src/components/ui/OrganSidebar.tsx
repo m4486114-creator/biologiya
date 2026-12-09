@@ -2,10 +2,17 @@
 
 import React, { useState } from "react";
 import { Activity, Compass, Layers, Search, X } from "lucide-react";
+import {
+  ORGAN_NAMES,
+  REGION_NAMES,
+  UI_TEXT,
+  type Lang,
+} from "@/i18n/translations";
 import type { AnatomyRegion } from "@/data/regions";
 import type { AnatomySystem, Organ } from "@/types/anatomy";
 
 interface OrganSidebarProps {
+  lang?: Lang;
   organs: Organ[];
   systems: AnatomySystem[];
   regions: AnatomyRegion[];
@@ -24,6 +31,7 @@ interface OrganSidebarProps {
 }
 
 export function OrganSidebar({
+  lang = "uz",
   organs,
   systems,
   regions,
@@ -82,7 +90,7 @@ export function OrganSidebar({
               }`}
             >
               <Activity className="h-3 w-3" />
-              Organlar ({organs.length})
+              {UI_TEXT[lang].tabOrgans} ({organs.length})
             </button>
             <button
               type="button"
@@ -95,7 +103,7 @@ export function OrganSidebar({
               }`}
             >
               <Compass className="h-3 w-3" />
-              Hudud
+              {UI_TEXT[lang].tabRegions}
             </button>
             <button
               type="button"
@@ -108,7 +116,7 @@ export function OrganSidebar({
               }`}
             >
               <Layers className="h-3 w-3" />
-              Tizim
+              {UI_TEXT[lang].tabSystems}
             </button>
           </div>
           <button
@@ -130,7 +138,7 @@ export function OrganSidebar({
                   type="text"
                   value={searchQuery}
                   onChange={(e) => onSearchChange(e.target.value)}
-                  placeholder="Organ qidirish (Yurak, Miya)..."
+                  placeholder={UI_TEXT[lang].searchOrgans}
                   className="w-full rounded-xl border border-slate-800 bg-slate-900/90 py-1.5 pl-8 pr-3 text-xs text-slate-100 placeholder:text-slate-500 focus:border-cyan-400/60 focus:outline-none"
                 />
               </div>
@@ -189,7 +197,9 @@ export function OrganSidebar({
                     >
                       <div>
                         <div className="text-xs font-semibold">
-                          {organ.nameUz}
+                          {lang === "uz"
+                            ? organ.nameUz
+                            : (ORGAN_NAMES[organ.slug]?.[lang] ?? organ.nameUz)}
                         </div>
                         <div className="text-[11px] italic text-slate-400">
                           {organ.nameLatin}
@@ -227,7 +237,9 @@ export function OrganSidebar({
                 >
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-xs font-semibold text-slate-100">
-                      {r.nameUz}
+                      {lang === "uz"
+                        ? r.nameUz
+                        : (REGION_NAMES[r.slug]?.[lang] ?? r.nameUz)}
                     </span>
                     <span className="rounded-md bg-cyan-500/10 px-1.5 py-0.5 text-[10px] font-medium text-cyan-300">
                       {r.parts.length} qism

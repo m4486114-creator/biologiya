@@ -315,4 +315,35 @@ test.describe("3D Human Anatomy Lab E2E", () => {
     expect(errors).toEqual([]);
     await context.close();
   });
+
+  test("supports UZ/RU/EN language switching and protects /admin route", async ({
+    page,
+  }) => {
+    const errors: string[] = [];
+    page.on("pageerror", (err) => errors.push(err.message));
+
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/");
+
+    await page.getByTestId("lang-switch-ru").click();
+    await expect(page.getByTestId("tab-organs")).toContainText("Органы");
+    await expect(page.getByTestId("organ-item-heart")).toContainText("Сердце");
+
+    await page.getByTestId("lang-switch-en").click();
+    await expect(page.getByTestId("tab-organs")).toContainText("Organs");
+    await expect(page.getByTestId("organ-item-heart")).toContainText("Heart");
+
+    // Verify persistence across reload, then restore UZ
+    await page.reload();
+    await expect(page.getByTestId("tab-organs")).toContainText("Organs");
+    await page.getByTestId("lang-switch-uz").click();
+    await expect(page.getByTestId("tab-organs")).toContainText("Organlar");
+
+    // Verify /admin blocks unauthenticated user cleanly
+    await page.goto("/admin");
+    await expect(
+      page.getByText("Administrator kirishi talab qilinadi"),
+    ).toBeVisible({ timeout: 15000 });
+    expect(errors).toEqual([]);
+  });
 });

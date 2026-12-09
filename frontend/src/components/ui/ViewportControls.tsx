@@ -13,9 +13,11 @@ import {
   ZoomIn,
   ZoomOut,
 } from "lucide-react";
+import { UI_TEXT, type Lang } from "@/i18n/translations";
 import type { CameraPreset } from "@/types/anatomy";
 
 interface ViewportControlsProps {
+  lang?: Lang;
   autoRotate: boolean;
   onToggleAutoRotate: () => void;
   onEnableManualRotate: () => void;
@@ -43,6 +45,7 @@ const PRESETS: { id: CameraPreset; label: string }[] = [
 ];
 
 export function ViewportControls({
+  lang = "uz",
   autoRotate,
   onToggleAutoRotate,
   onEnableManualRotate,
@@ -75,7 +78,7 @@ export function ViewportControls({
             className="inline-flex min-h-[30px] items-center gap-1 rounded-lg bg-slate-800/80 px-2 py-1 text-[11px] font-medium text-cyan-200 transition hover:bg-cyan-500/20"
           >
             <ArrowLeft className="h-3 w-3" />
-            <span>Orqaga</span>
+            <span>{UI_TEXT[lang].back}</span>
           </button>
         )}
         {hasSelectedTarget && onBackToBody && (
@@ -83,10 +86,10 @@ export function ViewportControls({
             type="button"
             data-testid="ctrl-back-to-body"
             onClick={onBackToBody}
-            title="To‘liq tanaga qaytish"
+            title={UI_TEXT[lang].fullBody}
             className="min-h-[30px] rounded-lg bg-cyan-500/15 px-2 py-1 text-[11px] font-medium text-cyan-200 ring-1 ring-cyan-500/30 transition hover:bg-cyan-500/25"
           >
-            To‘liq tana
+            {UI_TEXT[lang].fullBody}
           </button>
         )}
         {PRESETS.map((p) => (
@@ -104,11 +107,11 @@ export function ViewportControls({
             type="button"
             data-testid="ctrl-reset-layers"
             onClick={onResetLayers}
-            title="Qatlamlarni qayta tiklash"
+            title={UI_TEXT[lang].layersBtn}
             className="inline-flex min-h-[30px] items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-medium text-slate-300 transition hover:bg-slate-800 hover:text-cyan-200"
           >
             <Layers className="h-3 w-3" />
-            <span className="hidden sm:inline">Qatlamlar</span>
+            <span className="hidden sm:inline">{UI_TEXT[lang].layersBtn}</span>
           </button>
         )}
       </div>
@@ -126,7 +129,7 @@ export function ViewportControls({
           }`}
         >
           <RotateCw className="h-3.5 w-3.5" />
-          <span className="hidden sm:inline">Auto Rotate</span>
+          <span className="hidden sm:inline">{UI_TEXT[lang].autoRotate}</span>
         </button>
 
         <button
@@ -140,7 +143,7 @@ export function ViewportControls({
           }`}
         >
           <Hand className="h-3.5 w-3.5" />
-          <span className="hidden sm:inline">Manual Rotate</span>
+          <span className="hidden sm:inline">{UI_TEXT[lang].manualRotate}</span>
         </button>
 
         <div className="mx-0.5 h-5 w-px bg-slate-800" />
@@ -149,33 +152,33 @@ export function ViewportControls({
           type="button"
           data-testid="ctrl-zoom-in"
           onClick={onZoomIn}
-          title="Zoom In"
+          title={UI_TEXT[lang].zoomIn}
           className="inline-flex items-center gap-1 rounded-xl px-2.5 py-1.5 text-xs font-medium text-slate-300 transition hover:bg-slate-800 hover:text-cyan-200"
         >
           <ZoomIn className="h-3.5 w-3.5" />
-          <span className="hidden md:inline">Zoom In</span>
+          <span className="hidden md:inline">{UI_TEXT[lang].zoomIn}</span>
         </button>
 
         <button
           type="button"
           data-testid="ctrl-zoom-out"
           onClick={onZoomOut}
-          title="Zoom Out"
+          title={UI_TEXT[lang].zoomOut}
           className="inline-flex items-center gap-1 rounded-xl px-2.5 py-1.5 text-xs font-medium text-slate-300 transition hover:bg-slate-800 hover:text-cyan-200"
         >
           <ZoomOut className="h-3.5 w-3.5" />
-          <span className="hidden md:inline">Zoom Out</span>
+          <span className="hidden md:inline">{UI_TEXT[lang].zoomOut}</span>
         </button>
 
         <button
           type="button"
           data-testid="ctrl-reset-view"
           onClick={onResetView}
-          title="Reset View"
+          title={UI_TEXT[lang].resetView}
           className="inline-flex items-center gap-1 rounded-xl px-2.5 py-1.5 text-xs font-medium text-slate-300 transition hover:bg-slate-800 hover:text-cyan-200"
         >
           <RefreshCw className="h-3.5 w-3.5" />
-          <span className="hidden md:inline">Reset View</span>
+          <span className="hidden md:inline">{UI_TEXT[lang].resetView}</span>
         </button>
 
         <div className="mx-0.5 h-5 w-px bg-slate-800" />
@@ -193,12 +196,12 @@ export function ViewportControls({
           {isAnimationPlaying ? (
             <>
               <Pause className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">Pause Animation</span>
+              <span className="hidden sm:inline">{UI_TEXT[lang].pauseAnim}</span>
             </>
           ) : (
             <>
               <Play className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">Play Animation</span>
+              <span className="hidden sm:inline">{UI_TEXT[lang].playAnim}</span>
             </>
           )}
         </button>

@@ -5,6 +5,7 @@ import { ConfigModule } from '@nestjs/config';
 import { MongooseModule } from '@nestjs/mongoose';
 import { ServeStaticModule } from '@nestjs/serve-static';
 import { AnatomyModule } from './anatomy/anatomy.module.js';
+import { AuthModule } from './auth/auth.module.js';
 import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
 
@@ -39,6 +40,7 @@ const staticImports = fs.existsSync(assetsPath)
     }),
     ...staticImports,
     AnatomyModule,
+    AuthModule,
   ],
   controllers: [AppController],
   providers: [AppService],
