@@ -27,6 +27,8 @@ const VIEWPORTS = [
   { name: "1366x768", width: 1366, height: 768, mobileDrawer: false },
   { name: "1440x900", width: 1440, height: 900, mobileDrawer: false },
   { name: "1920x1080", width: 1920, height: 1080, mobileDrawer: false },
+  { name: "2560x1440", width: 2560, height: 1440, mobileDrawer: false },
+  { name: "3840x2160", width: 3840, height: 2160, mobileDrawer: false },
 ];
 
 test.describe("3D Human Anatomy Lab E2E", () => {
@@ -261,5 +263,56 @@ test.describe("3D Human Anatomy Lab E2E", () => {
     await page.getByTestId("ctrl-back-to-body").click();
     await expect(page.locator("canvas")).toBeVisible();
     expect(errors).toEqual([]);
+  });
+
+  test("interactive whiteboard mode (55-86 inch), fullscreen toggle, and touch drag guard work cleanly", async ({
+    browser,
+  }) => {
+    const context = await browser.newContext({
+      viewport: { width: 2560, height: 1440 },
+      hasTouch: true,
+    });
+    const page = await context.newPage();
+    const errors: string[] = [];
+    page.on("pageerror", (err) => errors.push(err.message));
+    page.on("console", (msg) => {
+      if (msg.type() === "error") errors.push(msg.text());
+    });
+
+    await page.goto("/");
+    const canvas = page.locator("canvas");
+    await expect(canvas).toBeVisible({ timeout: 20000 });
+
+    // Enable Doska (Board) Mode and verify button sizing >= 44px
+    await page.getByTestId("ctrl-board-mode").click();
+    const zoomBox = await page.getByTestId("ctrl-zoom-in").boundingBox();
+    expect(zoomBox).not.toBeNull();
+    expect(zoomBox!.height).toBeGreaterThanOrEqual(44);
+
+    // Trigger Fullscreen button (may be denied in headless, must not throw console error)
+    await page.getByTestId("ctrl-fullscreen").click();
+
+    // Simulate finger/stylus drag on 3D canvas to rotate without accidentally selecting an organ
+    const cbox = await canvas.boundingBox();
+    expect(cbox).not.toBeNull();
+    const cx = cbox!.x + cbox!.width / 2;
+    const cy = cbox!.y + cbox!.height / 2;
+    await page.mouse.move(cx, cy);
+    await page.mouse.down();
+    await page.mouse.move(cx + 120, cy + 20, { steps: 6 });
+    await page.mouse.up();
+    await expect(page.getByTestId("organ-title-uz")).toHaveCount(0);
+
+    // Tap organ cleanly from sidebar on touch board
+    await page.getByTestId("organ-item-heart").click();
+    await expect(page.getByTestId("organ-title-uz")).toHaveText("Yurak");
+    await page.getByTestId("ctrl-back-to-body").click();
+
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth > window.innerWidth,
+    );
+    expect(overflow).toBe(false);
+    expect(errors).toEqual([]);
+    await context.close();
   });
 });

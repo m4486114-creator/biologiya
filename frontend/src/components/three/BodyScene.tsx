@@ -264,6 +264,8 @@ export function BodyScene({
   });
 
   const handleClick = (e: ThreeEvent<MouseEvent>) => {
+    // Prevent accidental selection when dragging to rotate/zoom on touchscreens & boards
+    if (e.delta > 6) return;
     const organ = resolveOrganFromObject(e.object, organsByMeshId);
     if (organ) {
       e.stopPropagation();

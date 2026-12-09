@@ -167,6 +167,8 @@ function CameraController({
       makeDefault
       enableDamping
       dampingFactor={0.08}
+      rotateSpeed={0.85}
+      zoomSpeed={1.1}
       enablePan={false}
       minDistance={0.85}
       maxDistance={5.2}
@@ -219,6 +221,15 @@ export function AnatomyCanvas(props: AnatomyCanvasProps) {
             powerPreference: "high-performance",
             toneMapping: THREE.ACESFilmicToneMapping,
             toneMappingExposure: 1.02,
+          }}
+          onCreated={({ gl }) => {
+            const canvas = gl.domElement;
+            canvas.addEventListener("webglcontextlost", (e) => {
+              e.preventDefault();
+            });
+            canvas.addEventListener("webglcontextrestored", () => {
+              setCanvasKey((k) => k + 1);
+            });
           }}
           style={{ width: "100%", height: "100%" }}
           className="block h-full w-full touch-none"

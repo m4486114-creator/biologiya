@@ -182,6 +182,7 @@ export function FocusedOrganScene({
   });
 
   const handleClick = (e: ThreeEvent<MouseEvent>) => {
+    if (e.delta > 6) return;
     e.stopPropagation();
     const part = matchInternalPart(e.object.name, organ.internalParts);
     onSelectPart(part);

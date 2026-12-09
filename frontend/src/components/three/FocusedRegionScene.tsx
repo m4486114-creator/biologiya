@@ -242,6 +242,7 @@ export function FocusedRegionScene({
   }, [sceneClone, region.modelUrl]);
 
   const handleClick = (e: ThreeEvent<MouseEvent>) => {
+    if (e.delta > 6) return;
     e.stopPropagation();
     const obj = e.object;
     const part = findMatchingPart(obj.name, region.parts);

@@ -7,6 +7,9 @@ import {
   Layers,
   List,
   Loader2,
+  Maximize2,
+  Minimize2,
+  Monitor,
   RefreshCw,
 } from "lucide-react";
 import { AnatomyCanvas } from "@/components/three/AnatomyCanvas";
@@ -114,6 +117,28 @@ export default function AnatomyLabPage() {
 
   const [leftOpen, setLeftOpen] = useState(false);
   const [rightOpen, setRightOpen] = useState(false);
+  const [boardMode, setBoardMode] = useState(false);
+  const [isFullscreen, setIsFullscreen] = useState(false);
+
+  useEffect(() => {
+    const onFsChange = () => {
+      setIsFullscreen(Boolean(document.fullscreenElement));
+    };
+    document.addEventListener("fullscreenchange", onFsChange);
+    return () => document.removeEventListener("fullscreenchange", onFsChange);
+  }, []);
+
+  const toggleFullscreen = useCallback(async () => {
+    try {
+      if (!document.fullscreenElement) {
+        await document.documentElement.requestFullscreen();
+      } else {
+        await document.exitFullscreen();
+      }
+    } catch {
+      // ignore if fullscreen is blocked by browser policy
+    }
+  }, []);
 
   const loadData = useCallback(async (showSpinner = true) => {
     if (showSpinner) setLoading(true);
@@ -416,7 +441,9 @@ export default function AnatomyLabPage() {
   return (
     <div
       style={{ height: "100dvh", width: "100vw" }}
-      className="flex h-dvh w-screen flex-col overflow-hidden bg-[#050a14]"
+      className={`board-auto-scale flex h-dvh w-screen flex-col overflow-hidden bg-[#050a14] ${
+        boardMode ? "board-mode" : ""
+      }`}
     >
       <IntroSplash />
       {/* Top Bar */}
@@ -483,6 +510,39 @@ export default function AnatomyLabPage() {
         )}
 
         <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+          <button
+            type="button"
+            data-testid="ctrl-board-mode"
+            onClick={() => setBoardMode((v) => !v)}
+            title="Elektron doska rejimi (katta tugmalar va matn)"
+            className={`hidden min-h-[34px] items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-medium transition md:inline-flex ${
+              boardMode
+                ? "bg-cyan-500/25 text-cyan-200 ring-1 ring-cyan-400/60"
+                : "bg-slate-900 text-slate-300 ring-1 ring-slate-700 hover:text-white"
+            }`}
+          >
+            <Monitor className="h-3.5 w-3.5" />
+            <span className="hidden xl:inline">Doska</span>
+          </button>
+
+          <button
+            type="button"
+            data-testid="ctrl-fullscreen"
+            onClick={toggleFullscreen}
+            title={isFullscreen ? "To‘liq ekrandan chiqish" : "To‘liq ekran"}
+            aria-label="To'liq ekran"
+            className="hidden min-h-[34px] items-center gap-1 rounded-lg bg-slate-900 px-2.5 py-1 text-[11px] font-medium text-slate-200 ring-1 ring-slate-700 transition hover:border-cyan-400/40 hover:text-cyan-200 sm:inline-flex"
+          >
+            {isFullscreen ? (
+              <Minimize2 className="h-3.5 w-3.5 text-cyan-300" />
+            ) : (
+              <Maximize2 className="h-3.5 w-3.5 text-cyan-300" />
+            )}
+            <span className="hidden xl:inline">
+              {isFullscreen ? "Chiqish" : "To‘liq ekran"}
+            </span>
+          </button>
+
           <span
             className={`hidden rounded-md px-2 py-0.5 text-[10px] font-medium sm:inline-block ${
               fpsInfo.low
