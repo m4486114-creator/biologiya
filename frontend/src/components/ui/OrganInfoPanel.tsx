@@ -20,8 +20,15 @@ import type {
   RegionPart,
 } from "@/data/regions";
 import type { AnatomySystem, Bone, InternalPart, Organ } from "@/types/anatomy";
+import {
+  ORGAN_NAMES,
+  REGION_NAMES,
+  UI_TEXT,
+  type Lang,
+} from "@/i18n/translations";
 
 interface OrganInfoPanelProps {
+  lang?: Lang;
   organ: Organ | null;
   bone: Bone | null;
   region: AnatomyRegion | null;
@@ -45,6 +52,7 @@ interface OrganInfoPanelProps {
 }
 
 export function OrganInfoPanel({
+  lang = "uz",
   organ,
   bone,
   region,
@@ -93,12 +101,12 @@ export function OrganInfoPanel({
               className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-3 py-1.5 text-xs font-medium text-cyan-200 ring-1 ring-cyan-500/30 transition hover:bg-slate-800"
             >
               <ArrowLeft className="h-3.5 w-3.5" />
-              To‘liq tanaga qaytish
+              {UI_TEXT[lang].fullBody}
             </button>
           ) : (
             <div className="flex items-center gap-2 text-xs font-semibold text-cyan-200">
               <Info className="h-4 w-4 text-cyan-400" />
-              Anatomiya Ma’lumotnomasi
+              {UI_TEXT[lang].infoTitle}
             </div>
           )}
           <button
@@ -121,7 +129,9 @@ export function OrganInfoPanel({
                 data-testid="region-title-uz"
                 className="text-xl font-bold text-white"
               >
-                {region.nameUz}
+                {lang === "uz"
+                  ? region.nameUz
+                  : (REGION_NAMES[region.slug]?.[lang] ?? region.nameUz)}
               </h2>
               <p className="text-xs italic text-slate-400">
                 {region.nameLatin}
@@ -315,7 +325,11 @@ export function OrganInfoPanel({
           <div className="flex-1 space-y-4 overflow-y-auto p-4 text-xs text-slate-300">
             <div className="rounded-xl border border-cyan-500/25 bg-slate-900/70 p-4">
               <h3 className="text-sm font-semibold text-white">
-                3D Inson Anatomiyasi Laboratoriyasi
+                {lang === "ru"
+                  ? "3D Лаборатория Анатомии Человека"
+                  : lang === "en"
+                    ? "3D Human Anatomy Laboratory"
+                    : "3D Inson Anatomiyasi Laboratoriyasi"}
               </h3>
               <p className="mt-2 leading-relaxed text-slate-400">
                 Chap paneldan <strong className="text-cyan-300">13 ta organ</strong>,{" "}
@@ -372,7 +386,9 @@ export function OrganInfoPanel({
                 data-testid="organ-title-uz"
                 className="text-xl font-bold text-white"
               >
-                {organ.nameUz}
+                {lang === "uz"
+                  ? organ.nameUz
+                  : (ORGAN_NAMES[organ.slug]?.[lang] ?? organ.nameUz)}
               </h2>
               <p
                 data-testid="organ-title-latin"

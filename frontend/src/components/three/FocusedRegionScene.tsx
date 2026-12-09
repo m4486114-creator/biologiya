@@ -8,6 +8,7 @@ import {
   applyNaturalSelectionState,
   snapshotMaterialOriginals,
 } from "@/lib/selectionHighlight";
+import { applyPbrMapsToMaterial, type PbrSurfaceKind } from "@/lib/proceduralPbr";
 import type {
   AnatomyRegion,
   RegionLayerKey,
@@ -92,15 +93,25 @@ export function FocusedRegionScene({
           !region.meshPrefixes ||
           region.meshPrefixes.some((pfx) => child.name.startsWith(pfx));
         child.visible = included;
+        const meshLayer = classifyMeshLayer(child.name);
+        const pbrKind: PbrSurfaceKind =
+          meshLayer === "bones" || meshLayer === "teeth"
+            ? "bone"
+            : meshLayer === "muscles"
+              ? "muscle"
+              : "organ";
         if (Array.isArray(child.material)) {
           child.material = child.material.map((m) => {
-            const c = m.clone();
+            const c = m.clone() as THREE.MeshStandardMaterial;
+            applyPbrMapsToMaterial(c, pbrKind);
             snapshotMaterialOriginals(c);
             return c;
           });
         } else if (child.material) {
-          child.material = child.material.clone();
-          snapshotMaterialOriginals(child.material);
+          const c = child.material.clone() as THREE.MeshStandardMaterial;
+          applyPbrMapsToMaterial(c, pbrKind);
+          child.material = c;
+          snapshotMaterialOriginals(c);
         }
         if (included) {
           child.updateWorldMatrix(true, false);

@@ -8,6 +8,7 @@ import {
   applyNaturalSelectionState,
   snapshotMaterialOriginals,
 } from "@/lib/selectionHighlight";
+import { applyPbrMapsToMaterial } from "@/lib/proceduralPbr";
 import type { InternalPart, Organ } from "@/types/anatomy";
 
 interface FocusedOrganSceneProps {
@@ -58,6 +59,7 @@ export function FocusedOrganScene({
           cloned.transparent = false;
           cloned.opacity = 1.0;
           cloned.side = THREE.FrontSide;
+          applyPbrMapsToMaterial(cloned, "organ");
           snapshotMaterialOriginals(cloned);
           return cloned;
         };

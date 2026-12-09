@@ -8,6 +8,7 @@ import {
   applyNaturalSelectionState,
   snapshotMaterialOriginals,
 } from "@/lib/selectionHighlight";
+import { applyPbrMapsToMaterial } from "@/lib/proceduralPbr";
 import type { Bone, LayerVisibility, Organ } from "@/types/anatomy";
 
 interface BodySceneProps {
@@ -160,6 +161,7 @@ export function BodyScene({
     lungs: THREE.Object3D | null;
     nerves: THREE.Mesh[];
   }>({ heart: null, lungs: null, nerves: [] });
+  const bloodFlowRefs = useRef<(THREE.Mesh | null)[]>([]);
 
   const organsByMeshId = useMemo(() => {
     const map = new Map<string, Organ>();
@@ -195,14 +197,15 @@ export function BodyScene({
             if (child.name.startsWith("Skeleton_")) {
               cloned.roughness = 0.56;
               cloned.metalness = 0.03;
-            } else if (
-              child.name.startsWith("Organ_") ||
-              child.name.startsWith("Heart_") ||
-              child.name.startsWith("Liver_") ||
-              child.name.startsWith("Stomach_")
-            ) {
+              applyPbrMapsToMaterial(cloned, "bone");
+            } else if (child.name.startsWith("Muscle_")) {
+              cloned.roughness = 0.48;
+              cloned.metalness = 0.02;
+              applyPbrMapsToMaterial(cloned, "muscle");
+            } else if (classifyLayer(child.name) === "organs") {
               cloned.roughness = 0.36;
               cloned.metalness = 0.03;
+              applyPbrMapsToMaterial(cloned, "organ");
             }
           }
           snapshotMaterialOriginals(cloned);
@@ -309,7 +312,7 @@ export function BodyScene({
     };
   }, [hoveredName]);
 
-  // Subtle biological animations on full body (heartbeat, breathing, nerve impulse)
+  // Subtle biological animations on full body (heartbeat, breathing, blood flow)
   useFrame(({ clock }) => {
     if (!isAnimationPlaying) return;
     const t = clock.getElapsedTime();
@@ -320,6 +323,32 @@ export function BodyScene({
     if (animRefs.current.lungs) {
       const breath = 1 + 0.035 * Math.sin(t * 1.6);
       animRefs.current.lungs.scale.set(breath, 1 + 0.02 * Math.sin(t * 1.6), breath);
+    }
+    if (layers.vessels) {
+      // Arterial (0-3: heart -> carotid/aorta/legs) & Venous (4-7: legs/head -> heart)
+      bloodFlowRefs.current.forEach((mesh, idx) => {
+        if (!mesh) return;
+        const phase = (t * 0.42 + idx * 0.23) % 1;
+        if (idx < 2) {
+          // Ascending carotid arteries (left/right)
+          const sideX = idx === 0 ? -0.028 : 0.028;
+          mesh.position.set(sideX, 1.27 + phase * 0.25, 0.015);
+        } else if (idx < 4) {
+          // Descending aorta -> iliac/femoral arteries
+          const sideX = idx === 2 ? -0.045 * phase : 0.045 * phase;
+          mesh.position.set(sideX, 1.24 - phase * 0.72, 0.012);
+        } else if (idx < 6) {
+          // Venous return from lower body -> inferior vena cava -> heart
+          const sideX = idx === 4 ? -0.055 * (1 - phase) : 0.055 * (1 - phase);
+          mesh.position.set(sideX + 0.015, 0.52 + phase * 0.72, 0.008);
+        } else {
+          // Venous return from head -> jugular -> heart
+          const sideX = idx === 6 ? -0.036 : 0.036;
+          mesh.position.set(sideX, 1.52 - phase * 0.25, 0.01);
+        }
+        const pulse = 0.85 + 0.25 * Math.sin(t * 4.2 + idx);
+        mesh.scale.setScalar(pulse);
+      });
     }
   });
 
@@ -362,6 +391,28 @@ export function BodyScene({
         onPointerMove={handlePointerMove}
         onPointerOut={() => setHoveredName(null)}
       />
+      <group visible={layers.vessels}>
+        {[0, 1, 2, 3, 4, 5, 6, 7].map((idx) => {
+          const isArterial = idx < 4;
+          return (
+            <mesh
+              key={idx}
+              ref={(el) => {
+                bloodFlowRefs.current[idx] = el;
+              }}
+              position={[0, 1.24, 0.015]}
+            >
+              <sphereGeometry args={[0.0085, 10, 10]} />
+              <meshStandardMaterial
+                color={isArterial ? "#ef4444" : "#38bdf8"}
+                emissive={isArterial ? "#dc2626" : "#0284c7"}
+                emissiveIntensity={1.15}
+                roughness={0.25}
+              />
+            </mesh>
+          );
+        })}
+      </group>
     </group>
   );
 }

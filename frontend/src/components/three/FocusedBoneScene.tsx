@@ -7,6 +7,7 @@ import {
   applyNaturalSelectionState,
   snapshotMaterialOriginals,
 } from "@/lib/selectionHighlight";
+import { applyPbrMapsToMaterial } from "@/lib/proceduralPbr";
 import type { Bone } from "@/types/anatomy";
 
 interface FocusedBoneSceneProps {
@@ -22,13 +23,16 @@ export function FocusedBoneScene({ bone }: FocusedBoneSceneProps) {
       if (child instanceof THREE.Mesh) {
         if (Array.isArray(child.material)) {
           child.material = child.material.map((m) => {
-            const c = m.clone();
+            const c = m.clone() as THREE.MeshStandardMaterial;
+            applyPbrMapsToMaterial(c, "bone");
             snapshotMaterialOriginals(c);
             return c;
           });
         } else if (child.material) {
-          child.material = child.material.clone();
-          snapshotMaterialOriginals(child.material);
+          const c = child.material.clone() as THREE.MeshStandardMaterial;
+          applyPbrMapsToMaterial(c, "bone");
+          child.material = c;
+          snapshotMaterialOriginals(c);
         }
       }
     });

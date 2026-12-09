@@ -1059,6 +1059,7 @@ export default function AnatomyLabPage() {
         </section>
 
         <OrganInfoPanel
+          lang={lang}
           organ={selectedOrgan}
           bone={selectedBone}
           region={selectedRegion}
