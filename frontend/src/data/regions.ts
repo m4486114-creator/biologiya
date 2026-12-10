@@ -937,3 +937,4 @@ export const ANATOMY_REGIONS: AnatomyRegion[] = [
     ],
   },
 ];
+

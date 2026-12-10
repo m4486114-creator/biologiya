@@ -16,6 +16,23 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { AnatomyCanvas } from "@/components/three/AnatomyCanvas";
+import type { VesselFilter } from "@/components/three/BodyScene";
+import type {
+  BrainSubModel,
+  BrainViewMode,
+  DigestiveSubModel,
+  DigestiveViewMode,
+  HeartSubModel,
+  HeartViewMode,
+  OrganAnimPhase,
+  UrinarySubModel,
+  UrinaryViewMode,
+} from "@/components/three/FocusedOrganScene";
+import type { NervousPartInfo } from "@/data/nervous";
+import type { VesselInfo } from "@/data/circulatory";
+import type { SkinThicknessPreset } from "@/components/three/FocusedSkinScene";
+import type { SkinLayerGroup, SkinPartInfo } from "@/data/skin";
+import type { EndocrineGlandInfo } from "@/data/endocrine";
 import { BiologiyaLogo } from "@/components/ui/BiologiyaLogo";
 import { GoogleAuthGate } from "@/components/ui/GoogleAuthGate";
 import { IntroSplash } from "@/components/ui/IntroSplash";
@@ -36,6 +53,11 @@ import {
   type RegionLayerKey,
   type RegionPart,
 } from "@/data/regions";
+import {
+  MUSCLE_GROUPS,
+  type MuscleAnimationMode,
+  type MuscleInfo,
+} from "@/data/muscles";
 import type {
   AnatomySystem,
   Bone,
@@ -70,6 +92,15 @@ export default function AnatomyLabPage() {
   );
   const [selectedOrgan, setSelectedOrgan] = useState<Organ | null>(null);
   const [selectedBone, setSelectedBone] = useState<Bone | null>(null);
+  const [selectedMuscle, setSelectedMuscle] = useState<MuscleInfo | null>(null);
+  const [selectedNervous, setSelectedNervous] =
+    useState<NervousPartInfo | null>(null);
+  const [selectedVessel, setSelectedVessel] = useState<VesselInfo | null>(null);
+  const [vesselFilter, setVesselFilter] = useState<VesselFilter>("all");
+  const [muscleGroupFilter, setMuscleGroupFilter] = useState<string>("all");
+  const [isolateMuscle, setIsolateMuscle] = useState(false);
+  const [muscleAnimMode, setMuscleAnimMode] =
+    useState<MuscleAnimationMode>("idle");
   const [selectedRegion, setSelectedRegion] = useState<AnatomyRegion | null>(
     null,
   );
@@ -107,10 +138,42 @@ export default function AnatomyLabPage() {
     organs: true,
   });
   const [skinSolid, setSkinSolid] = useState(false);
+  const [skinCrossSectionMode, setSkinCrossSectionMode] = useState(false);
+  const [skinSectionLayers, setSkinSectionLayers] = useState<
+    Record<SkinLayerGroup, boolean>
+  >({
+    epidermis: true,
+    dermis: true,
+    hypodermis: true,
+    appendages: true,
+    neurovascular: true,
+  });
+  const [skinThicknessPreset, setSkinThicknessPreset] =
+    useState<SkinThicknessPreset>("normal");
+  const [selectedSkinPart, setSelectedSkinPart] =
+    useState<SkinPartInfo | null>(null);
+  const [endocrineMode, setEndocrineMode] = useState(false);
+  const [selectedEndocrineGland, setSelectedEndocrineGland] =
+    useState<EndocrineGlandInfo | null>(null);
 
   const [autoRotate, setAutoRotate] = useState(true);
   const [isAnimationPlaying, setIsAnimationPlaying] = useState(true);
   const [replayToken, setReplayToken] = useState(0);
+  const [heartViewMode, setHeartViewMode] = useState<HeartViewMode>("cutaway");
+  const [heartSubModel, setHeartSubModel] = useState<HeartSubModel>("heart");
+  const [brainViewMode, setBrainViewMode] = useState<BrainViewMode>("sagittal");
+  const [brainSubModel, setBrainSubModel] = useState<BrainSubModel>("brain");
+  const [digestiveViewMode, setDigestiveViewMode] =
+    useState<DigestiveViewMode>("cutaway");
+  const [digestiveSubModel, setDigestiveSubModel] =
+    useState<DigestiveSubModel>("organ");
+  const [urinaryViewMode, setUrinaryViewMode] =
+    useState<UrinaryViewMode>("cutaway");
+  const [urinarySubModel, setUrinarySubModel] =
+    useState<UrinarySubModel>("organ");
+  const [alveoliZoom, setAlveoliZoom] = useState(false);
+  const [organAnimSpeed, setOrganAnimSpeed] = useState(1);
+  const [organAnimPhase, setOrganAnimPhase] = useState<OrganAnimPhase>("auto");
   const [zoomCommand, setZoomCommand] = useState<{
     dir: "in" | "out";
     tick: number;
@@ -278,9 +341,22 @@ export default function AnatomyLabPage() {
       pushHistory();
       setSelectedOrgan(organ);
       setSelectedBone(null);
+      setSelectedMuscle(null);
+      setSelectedNervous(null);
+      setSelectedVessel(null);
       setSelectedRegion(null);
       setSelectedRegionPart(null);
+      setSkinCrossSectionMode(false);
+      setSelectedSkinPart(null);
+      setEndocrineMode(false);
+      setSelectedEndocrineGland(null);
       setSelectedPart(null);
+      setAlveoliZoom(false);
+      setHeartSubModel("heart");
+      setBrainSubModel("brain");
+      setDigestiveSubModel("organ");
+      setUrinarySubModel("organ");
+      setOrganAnimPhase("auto");
       setAutoRotate(true);
       setIsAnimationPlaying(true);
       setLeftOpen(false);
@@ -294,8 +370,84 @@ export default function AnatomyLabPage() {
       pushHistory();
       setSelectedBone(bone);
       setSelectedOrgan(null);
+      setSelectedMuscle(null);
+      setSelectedNervous(null);
+      setIsolateMuscle(false);
       setSelectedRegion(null);
       setSelectedRegionPart(null);
+      setSkinCrossSectionMode(false);
+      setSelectedSkinPart(null);
+      setEndocrineMode(false);
+      setSelectedEndocrineGland(null);
+      setSelectedPart(null);
+      setAlveoliZoom(false);
+      setOrganAnimPhase("auto");
+      setAutoRotate(true);
+      setLeftOpen(false);
+      setRightOpen(false);
+    },
+    [pushHistory],
+  );
+
+  const handleSelectMuscle = useCallback(
+    (muscle: MuscleInfo) => {
+      pushHistory();
+      setSelectedMuscle(muscle);
+      setSelectedOrgan(null);
+      setSelectedBone(null);
+      setSelectedNervous(null);
+      setSelectedRegion(null);
+      setSelectedRegionPart(null);
+      setSkinCrossSectionMode(false);
+      setSelectedSkinPart(null);
+      setEndocrineMode(false);
+      setSelectedEndocrineGland(null);
+      setSelectedPart(null);
+      setAlveoliZoom(false);
+      setOrganAnimPhase("auto");
+      setAutoRotate(true);
+      setLeftOpen(false);
+      setRightOpen(false);
+    },
+    [pushHistory],
+  );
+
+  const handleSelectNervous = useCallback(
+    (part: NervousPartInfo) => {
+      pushHistory();
+      setSelectedNervous(part);
+      setSelectedVessel(null);
+      setSelectedOrgan(null);
+      setSelectedBone(null);
+      setSelectedMuscle(null);
+      setSelectedRegion(null);
+      setSelectedRegionPart(null);
+      setSkinCrossSectionMode(false);
+      setSelectedSkinPart(null);
+      setEndocrineMode(false);
+      setSelectedEndocrineGland(null);
+      setSelectedPart(null);
+      setAutoRotate(true);
+      setLeftOpen(false);
+      setRightOpen(false);
+    },
+    [pushHistory],
+  );
+
+  const handleSelectVessel = useCallback(
+    (vessel: VesselInfo) => {
+      pushHistory();
+      setSelectedVessel(vessel);
+      setSelectedNervous(null);
+      setSelectedOrgan(null);
+      setSelectedBone(null);
+      setSelectedMuscle(null);
+      setSelectedRegion(null);
+      setSelectedRegionPart(null);
+      setSkinCrossSectionMode(false);
+      setSelectedSkinPart(null);
+      setEndocrineMode(false);
+      setSelectedEndocrineGland(null);
       setSelectedPart(null);
       setAutoRotate(true);
       setLeftOpen(false);
@@ -321,7 +473,13 @@ export default function AnatomyLabPage() {
       });
       setSelectedOrgan(null);
       setSelectedBone(null);
+      setSkinCrossSectionMode(false);
+      setSelectedSkinPart(null);
+      setEndocrineMode(false);
+      setSelectedEndocrineGland(null);
       setSelectedPart(null);
+      setAlveoliZoom(false);
+      setOrganAnimPhase("auto");
       setAutoRotate(true);
       setLeftOpen(false);
       setRightOpen(false);
@@ -380,12 +538,17 @@ export default function AnatomyLabPage() {
     });
     setIsolateRegionPart(false);
     setSelectedSystemSlug(null);
+    setMuscleGroupFilter("all");
+    setIsolateMuscle(false);
+    setMuscleAnimMode("idle");
   }, []);
 
   const handleSelectSystemCard = useCallback((sys: AnatomySystem) => {
     setSelectedSystemSlug(sys.slug);
     setSelectedOrgan(null);
     setSelectedBone(null);
+    setSelectedMuscle(null);
+    setIsolateMuscle(false);
     if (sys.slug === "skeletal") {
       setLayers({
         skin: false,
@@ -452,9 +615,13 @@ export default function AnatomyLabPage() {
   const handleBackToBody = useCallback(() => {
     setSelectedOrgan(null);
     setSelectedBone(null);
+    setSelectedMuscle(null);
+    setIsolateMuscle(false);
     setSelectedRegion(null);
     setSelectedRegionPart(null);
     setIsolateRegionPart(false);
+    setSkinCrossSectionMode(false);
+    setSelectedSkinPart(null);
     setSelectedPart(null);
     setResetTick((t) => t + 1);
   }, []);
@@ -827,6 +994,13 @@ export default function AnatomyLabPage() {
                 layers={layers}
                 selectedOrgan={selectedOrgan}
                 selectedBone={selectedBone}
+                selectedMuscle={selectedMuscle}
+                selectedNervous={selectedNervous}
+                selectedVessel={selectedVessel}
+                vesselFilter={vesselFilter}
+                muscleGroupFilter={muscleGroupFilter}
+                isolateSelectedMuscle={isolateMuscle}
+                muscleAnimMode={muscleAnimMode}
                 selectedRegion={selectedRegion}
                 selectedRegionPart={selectedRegionPart}
                 regionLayers={regionLayers}
@@ -835,17 +1009,214 @@ export default function AnatomyLabPage() {
                 selectedPartId={selectedPart?.id ?? null}
                 onSelectOrgan={handleSelectOrgan}
                 onSelectBone={handleSelectBone}
+                onSelectMuscle={handleSelectMuscle}
+                onSelectNervous={handleSelectNervous}
+                onSelectVessel={handleSelectVessel}
                 onSelectPart={setSelectedPart}
                 autoRotate={autoRotate}
                 onUserInteractionPauseAutoRotate={() => setAutoRotate(false)}
                 isAnimationPlaying={isAnimationPlaying}
                 replayToken={replayToken}
+                heartViewMode={heartViewMode}
+                heartSubModel={heartSubModel}
+                brainViewMode={brainViewMode}
+                brainSubModel={brainSubModel}
+                digestiveViewMode={digestiveViewMode}
+                digestiveSubModel={digestiveSubModel}
+                urinaryViewMode={urinaryViewMode}
+                urinarySubModel={urinarySubModel}
+                alveoliZoom={alveoliZoom}
+                organAnimSpeed={organAnimSpeed}
+                organAnimPhase={organAnimPhase}
                 zoomCommand={zoomCommand}
                 resetTick={resetTick}
                 cameraPreset={cameraPreset}
                 onFpsChange={(fps, low) => setFpsInfo({ fps, low })}
                 skinSolid={skinSolid}
+                skinCrossSectionMode={skinCrossSectionMode}
+                skinSectionLayers={skinSectionLayers}
+                skinThicknessPreset={skinThicknessPreset}
+                selectedSkinPart={selectedSkinPart}
+                onSelectSkinPart={setSelectedSkinPart}
+                endocrineMode={endocrineMode}
+                selectedEndocrineGland={selectedEndocrineGland}
+                onSelectEndocrineGland={setSelectedEndocrineGland}
               />
+
+              {/* Quick Skeleton / Muscle Layer Modes, 14 Groups & Movement Animations */}
+              {!selectedOrgan && !selectedRegion && (
+                <div
+                  style={{ zIndex: 30 }}
+                  className="pointer-events-auto absolute left-2 top-2 z-30 flex max-w-[calc(100%-1rem)] flex-wrap items-center gap-1 rounded-xl border border-cyan-500/20 bg-[#070f1d]/85 px-2 py-1.5 backdrop-blur-md"
+                >
+                  <button
+                    type="button"
+                    data-testid="mode-skeleton-only"
+                    onClick={() =>
+                      setLayers((prev) => ({
+                        ...prev,
+                        skin: false,
+                        skeleton: true,
+                        muscles: false,
+                      }))
+                    }
+                    className={`rounded-lg px-2 py-1 text-[10px] font-semibold transition ${
+                      layers.skeleton && !layers.muscles
+                        ? "bg-amber-500/25 text-amber-200 ring-1 ring-amber-400/50"
+                        : "bg-slate-900/90 text-slate-300 hover:text-white"
+                    }`}
+                  >
+                    Faqat skelet
+                  </button>
+                  <button
+                    type="button"
+                    data-testid="mode-muscles-only"
+                    onClick={() =>
+                      setLayers((prev) => ({
+                        ...prev,
+                        skin: false,
+                        skeleton: false,
+                        muscles: true,
+                      }))
+                    }
+                    className={`rounded-lg px-2 py-1 text-[10px] font-semibold transition ${
+                      !layers.skeleton && layers.muscles
+                        ? "bg-rose-500/25 text-rose-200 ring-1 ring-rose-400/50"
+                        : "bg-slate-900/90 text-slate-300 hover:text-white"
+                    }`}
+                  >
+                    Faqat mushaklar
+                  </button>
+                  <button
+                    type="button"
+                    data-testid="mode-skeleton-muscles"
+                    onClick={() =>
+                      setLayers((prev) => ({
+                        ...prev,
+                        skin: false,
+                        skeleton: true,
+                        muscles: true,
+                      }))
+                    }
+                    className={`rounded-lg px-2 py-1 text-[10px] font-semibold transition ${
+                      layers.skeleton && layers.muscles
+                        ? "bg-cyan-500/25 text-cyan-200 ring-1 ring-cyan-400/50"
+                        : "bg-slate-900/90 text-slate-300 hover:text-white"
+                    }`}
+                  >
+                    Skelet + Mushak
+                  </button>
+                  <button
+                    type="button"
+                    data-testid="skin-cross-section-btn"
+                    onClick={() => {
+                      setSkinCrossSectionMode((prev) => !prev);
+                      setEndocrineMode(false);
+                      setSelectedEndocrineGland(null);
+                      setSelectedBone(null);
+                      setSelectedMuscle(null);
+                      setSelectedNervous(null);
+                      setSelectedVessel(null);
+                      setSelectedPart(null);
+                    }}
+                    className={`rounded-lg px-2 py-1 text-[10px] font-semibold transition ${
+                      skinCrossSectionMode
+                        ? "bg-amber-500/25 text-amber-200 ring-1 ring-amber-400/50"
+                        : "bg-slate-900/90 text-amber-300/90 hover:text-white"
+                    }`}
+                  >
+                    Teri kesimi 3D
+                  </button>
+                  <button
+                    type="button"
+                    data-testid="endocrine-mode-btn"
+                    onClick={() => {
+                      setEndocrineMode((prev) => !prev);
+                      setSkinCrossSectionMode(false);
+                      setSelectedSkinPart(null);
+                      setSelectedBone(null);
+                      setSelectedMuscle(null);
+                      setSelectedNervous(null);
+                      setSelectedVessel(null);
+                      setSelectedPart(null);
+                    }}
+                    className={`rounded-lg px-2 py-1 text-[10px] font-semibold transition ${
+                      endocrineMode
+                        ? "bg-amber-500/25 text-amber-200 ring-1 ring-amber-400/50"
+                        : "bg-slate-900/90 text-amber-300/90 hover:text-white"
+                    }`}
+                  >
+                    Endokrin tizim 3D
+                  </button>
+
+                  {layers.muscles && (
+                    <>
+                      <select
+                        aria-label="Mushak guruhi"
+                        data-testid="muscle-group-select"
+                        value={muscleGroupFilter}
+                        onChange={(e) => setMuscleGroupFilter(e.target.value)}
+                        className="rounded-lg border border-slate-700 bg-slate-900 px-2 py-1 text-[10px] font-medium text-slate-200 outline-none focus:border-cyan-400"
+                      >
+                        {MUSCLE_GROUPS.map((g) => (
+                          <option key={g.slug} value={g.slug}>
+                            {lang === "ru"
+                              ? g.nameRu
+                              : lang === "en"
+                                ? g.nameEn
+                                : g.nameUz}
+                          </option>
+                        ))}
+                      </select>
+
+                      <select
+                        aria-label="Harakat animatsiyasi"
+                        data-testid="muscle-anim-select"
+                        value={muscleAnimMode}
+                        onChange={(e) => {
+                          setMuscleAnimMode(
+                            e.target.value as MuscleAnimationMode,
+                          );
+                          setIsAnimationPlaying(true);
+                        }}
+                        className="rounded-lg border border-slate-700 bg-slate-900 px-2 py-1 text-[10px] font-medium text-emerald-300 outline-none focus:border-emerald-400"
+                      >
+                        <option value="idle">Harakat: Oddiy</option>
+                        <option value="arm-flex">Qo‘lni bukish (Tirsak)</option>
+                        <option value="shoulder-abduct">Yelka harakati</option>
+                        <option value="knee-flex">Tizzani bukish</option>
+                        <option value="leg-step">Oyoq harakati</option>
+                        <option value="neck-turn">Bo‘yin harakati</option>
+                      </select>
+                    </>
+                  )}
+                  {layers.vessels && (
+                    <div className="flex items-center gap-1 border-l border-slate-700/80 pl-1.5">
+                      {(
+                        [
+                          ["all", "Tomirlar"],
+                          ["arteries", "Arteriyalar"],
+                          ["veins", "Venalar"],
+                        ] as const
+                      ).map(([vf, label]) => (
+                        <button
+                          key={vf}
+                          type="button"
+                          data-testid={`vessel-filter-${vf}`}
+                          onClick={() => setVesselFilter(vf)}
+                          className={`rounded-lg px-2 py-1 text-[10px] font-semibold transition ${
+                            vesselFilter === vf
+                              ? "bg-rose-500/25 text-rose-200 ring-1 ring-rose-400/50"
+                              : "bg-slate-900/90 text-slate-300 hover:text-white"
+                          }`}
+                        >
+                          {label}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
 
               <ViewportControls
                 lang={lang}
@@ -869,7 +1240,10 @@ export default function AnatomyLabPage() {
                   setAutoRotate(true);
                 }}
                 hasSelectedTarget={Boolean(
-                  selectedOrgan || selectedBone || selectedRegion,
+                  selectedOrgan ||
+                    selectedBone ||
+                    selectedMuscle ||
+                    selectedRegion,
                 )}
                 canGoBack={historyStack.length > 0}
                 onGoBack={handleGoBack}
@@ -1022,6 +1396,43 @@ export default function AnatomyLabPage() {
                 </div>
               )}
             </div>
+          ) : selectedMuscle ? (
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between gap-2">
+                <div
+                  data-testid="mobile-muscle-title-uz"
+                  className="truncate text-sm font-bold text-white"
+                >
+                  {selectedMuscle.nameUz}{" "}
+                  <span className="text-[11px] font-normal italic text-cyan-300">
+                    ({selectedMuscle.nameLatin})
+                  </span>
+                </div>
+                <div className="flex shrink-0 items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setRightOpen(true)}
+                    className="rounded-lg bg-cyan-500/20 px-2 py-1 text-[10px] font-semibold text-cyan-200 ring-1 ring-cyan-400/40"
+                  >
+                    Batafsil
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleBackToBody}
+                    className="rounded-lg bg-slate-800 px-2 py-1 text-[10px] font-semibold text-slate-200"
+                  >
+                    To‘liq
+                  </button>
+                </div>
+              </div>
+              <p className="text-[11px] leading-relaxed text-slate-300">
+                {selectedMuscle.functionUz}
+              </p>
+              <p className="text-[11px] text-slate-400">
+                <strong className="text-slate-200">Birikishi:</strong>{" "}
+                {selectedMuscle.attachmentsUz}
+              </p>
+            </div>
           ) : selectedBone ? (
             <div className="space-y-1.5">
               <div className="flex items-center justify-between gap-2">
@@ -1093,6 +1504,11 @@ export default function AnatomyLabPage() {
           lang={lang}
           organ={selectedOrgan}
           bone={selectedBone}
+          muscle={selectedMuscle}
+          nervousPart={selectedNervous}
+          vessel={selectedVessel}
+          isolateMuscle={isolateMuscle}
+          onToggleIsolateMuscle={() => setIsolateMuscle((v) => !v)}
           region={selectedRegion}
           selectedRegionPart={selectedRegionPart}
           onSelectRegionPart={setSelectedRegionPart}
@@ -1114,6 +1530,53 @@ export default function AnatomyLabPage() {
             setIsAnimationPlaying(true);
             setReplayToken((t) => t + 1);
           }}
+          heartViewMode={heartViewMode}
+          onChangeHeartViewMode={setHeartViewMode}
+          heartSubModel={heartSubModel}
+          onChangeHeartSubModel={(sub) => {
+            setHeartSubModel(sub);
+            setSelectedPart(null);
+          }}
+          brainViewMode={brainViewMode}
+          onChangeBrainViewMode={setBrainViewMode}
+          brainSubModel={brainSubModel}
+          onChangeBrainSubModel={(sub) => {
+            setBrainSubModel(sub);
+            setSelectedPart(null);
+            setOrganAnimPhase("auto");
+          }}
+          digestiveViewMode={digestiveViewMode}
+          onChangeDigestiveViewMode={setDigestiveViewMode}
+          digestiveSubModel={digestiveSubModel}
+          onChangeDigestiveSubModel={(sub) => {
+            setDigestiveSubModel(sub);
+            setSelectedPart(null);
+          }}
+          urinaryViewMode={urinaryViewMode}
+          onChangeUrinaryViewMode={setUrinaryViewMode}
+          urinarySubModel={urinarySubModel}
+          onChangeUrinarySubModel={(sub) => {
+            setUrinarySubModel(sub);
+            setSelectedPart(null);
+          }}
+          alveoliZoom={alveoliZoom}
+          onToggleAlveoliZoom={() => setAlveoliZoom((v) => !v)}
+          organAnimSpeed={organAnimSpeed}
+          onChangeOrganAnimSpeed={setOrganAnimSpeed}
+          organAnimPhase={organAnimPhase}
+          onChangeOrganAnimPhase={setOrganAnimPhase}
+          skinCrossSectionMode={skinCrossSectionMode}
+          skinSectionLayers={skinSectionLayers}
+          onToggleSkinSectionLayer={(key) =>
+            setSkinSectionLayers((prev) => ({ ...prev, [key]: !prev[key] }))
+          }
+          skinThicknessPreset={skinThicknessPreset}
+          onChangeSkinThicknessPreset={setSkinThicknessPreset}
+          selectedSkinPart={selectedSkinPart}
+          onSelectSkinPart={setSelectedSkinPart}
+          endocrineMode={endocrineMode}
+          selectedEndocrineGland={selectedEndocrineGland}
+          onSelectEndocrineGland={setSelectedEndocrineGland}
           isOpen={rightOpen}
           onClose={() => setRightOpen(false)}
         />

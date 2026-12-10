@@ -3,6 +3,9 @@ import type { NextConfig } from "next";
 const BACKEND_URL = process.env.BACKEND_URL;
 
 const nextConfig: NextConfig = {
+  experimental: {
+    turbopackPluginRuntimeStrategy: "forceWorkerThreads",
+  },
   turbopack: {
     rules: {
       "*.css": {

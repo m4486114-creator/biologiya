@@ -194,3 +194,4 @@ export const REGION_NAMES: Record<string, { ru: string; en: string }> = {
   pelvis: { ru: "Таз", en: "Pelvis" },
   spine: { ru: "Позвоночник", en: "Spine & Back" },
 };
+

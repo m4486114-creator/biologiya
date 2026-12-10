@@ -470,12 +470,152 @@ test.describe("3D Human Anatomy Lab E2E", () => {
             nameUz: "Yurak",
             nameLatin: "Cor",
             systemSlug: "cardiovascular",
-            meshId: "Heart_",
+            meshId: "Organ_Heart",
             modelUrl: "/assets/models/organs/heart.glb",
-            descriptionUz: "Markaziy nasos organi",
+            animationUrl: "",
+            animationName: "Heartbeat",
+            animationDescriptionUz: "Yurak sikli: bo‘lmachalar va qorinchalar qisqarishi.",
             locationUz: "Ko‘krak qafasi",
             functionUz: "Qon haydash",
+            howItWorksUz: "Ritmik qisqarish",
+            compositionUz: "Miokard va klapanlar",
+            connectionsUz: [],
+            cameraFocus: { position: [0, 0, 2.2], target: [0, 0, 0], zoomDistance: 2.2 },
             internalParts: [],
+            order: 1,
+          },
+          {
+            slug: "lungs",
+            nameUz: "O‘pka",
+            nameLatin: "Pulmones",
+            systemSlug: "respiratory",
+            meshId: "Organ_Lungs",
+            modelUrl: "/assets/models/organs/lungs.glb",
+            animationUrl: "",
+            animationName: "Breathing",
+            animationDescriptionUz: "Nafas olish va chiqarishda o‘pka va diafragma harakati.",
+            locationUz: "Ko‘krak bo‘shlig‘i",
+            functionUz: "Gaz almashinuvi",
+            howItWorksUz: "Alveolalar orqali O2/CO2 almashinuvi",
+            compositionUz: "Bronxlar va alveolalar",
+            connectionsUz: [],
+            cameraFocus: { position: [0, 0, 2.2], target: [0, 0, 0], zoomDistance: 2.2 },
+            internalParts: [],
+            order: 2,
+          },
+          {
+            slug: "brain",
+            nameUz: "Miya",
+            nameLatin: "Encephalon",
+            systemSlug: "nervous",
+            meshId: "Organ_Brain",
+            modelUrl: "/assets/models/organs/brain.glb",
+            animationUrl: "",
+            animationName: "NeuralSignal",
+            animationDescriptionUz: "Bosh miya, orqa miya va neyronlar bo‘ylab nerv impulsi uzatilishi.",
+            locationUz: "Kalla suyagi bo‘shlig‘i",
+            functionUz: "Markaziy boshqaruv va fikrlash",
+            howItWorksUz: "Neyronlar va sinapslar orqali elektr-kimyoviy signal uzatadi",
+            compositionUz: "Kulrang va oq modda",
+            connectionsUz: [],
+            cameraFocus: { position: [0, 0, 2.2], target: [0, 0, 0], zoomDistance: 2.2 },
+            internalParts: [],
+            order: 3,
+          },
+          {
+            slug: "stomach",
+            nameUz: "Oshqozon",
+            nameLatin: "Gaster",
+            systemSlug: "digestive",
+            meshId: "Organ_Stomach",
+            modelUrl: "/assets/models/organs/stomach.glb",
+            animationUrl: "",
+            animationName: "Churning",
+            animationDescriptionUz: "Oshqozonda ovqat aralashishi.",
+            locationUz: "Qorin bo‘shlig‘i",
+            functionUz: "Hazm qilish",
+            howItWorksUz: "Kislota va fermentlar bilan aralashtirish",
+            compositionUz: "Shilliq va mushak qavati",
+            connectionsUz: [],
+            cameraFocus: { position: [0, 0, 2.2], target: [0, 0, 0], zoomDistance: 2.2 },
+            internalParts: [],
+            order: 4,
+          },
+          {
+            slug: "liver",
+            nameUz: "Jigar",
+            nameLatin: "Hepar",
+            systemSlug: "digestive",
+            meshId: "Organ_Liver",
+            modelUrl: "/assets/models/organs/liver.glb",
+            animationUrl: "",
+            animationName: "BileFlow",
+            animationDescriptionUz: "O‘t suyuqligi harakati.",
+            locationUz: "O‘ng qovurg‘a osti",
+            functionUz: "Detoksikatsiya va o‘t ishlab chiqarish",
+            howItWorksUz: "Sinusoidlar va o‘t yo‘llari",
+            compositionUz: "Gepatotsitlar",
+            connectionsUz: [],
+            cameraFocus: { position: [0, 0, 2.2], target: [0, 0, 0], zoomDistance: 2.2 },
+            internalParts: [],
+            order: 5,
+          },
+          {
+            slug: "small-intestine",
+            nameUz: "Ingichka ichak",
+            nameLatin: "Intestinum tenue",
+            systemSlug: "digestive",
+            meshId: "Organ_SmallIntestine",
+            modelUrl: "/assets/models/organs/small_intestine.glb",
+            animationUrl: "",
+            animationName: "Peristalsis",
+            animationDescriptionUz: "Oziq moddalar so‘rilishi.",
+            locationUz: "Qorin bo‘shlig‘i",
+            functionUz: "Hazm va so‘rilish",
+            howItWorksUz: "Vorsinkalar orqali so‘rilish",
+            compositionUz: "12 barmoqli, och va yonbosh ichak",
+            connectionsUz: [],
+            cameraFocus: { position: [0, 0, 2.2], target: [0, 0, 0], zoomDistance: 2.2 },
+            internalParts: [],
+            order: 6,
+          },
+          {
+            slug: "kidneys",
+            nameUz: "Buyraklar",
+            nameLatin: "Renes",
+            systemSlug: "urinary",
+            meshId: "Organ_Kidneys",
+            modelUrl: "/assets/models/organs/kidneys.glb",
+            animationUrl: "",
+            animationName: "Filtration",
+            animationDescriptionUz: "Buyraklarda qon filtratsiyasi va siydik hosil bo‘lishi.",
+            locationUz: "Bel sohasi",
+            functionUz: "Qonni tozalash va suv-tuz muvozanati",
+            howItWorksUz: "Nefronlar orqali filtratsiya va qayta so‘rilish",
+            compositionUz: "Po‘stloq, mag‘iz va jom",
+            connectionsUz: [],
+            cameraFocus: { position: [0, 0, 2.2], target: [0, 0, 0], zoomDistance: 2.2 },
+            internalParts: [],
+            order: 7,
+          },
+          {
+            slug: "bladder",
+            nameUz: "Siydik pufagi",
+            nameLatin: "Vesica urinaria",
+            systemSlug: "urinary",
+            meshId: "Organ_Bladder",
+            modelUrl: "/assets/models/organs/bladder.glb",
+            animationUrl: "",
+            animationName: "BladderCycle",
+            animationDescriptionUz: "Siydik pufagining to‘lishi va qisqarishi.",
+            locationUz: "Kichik chanoq",
+            functionUz: "Siydikni to‘plash va chiqarish",
+            howItWorksUz: "Detruzor va sfinkterlar hamkorligi",
+            compositionUz: "Uroteliy va detruzor mushak",
+            connectionsUz: [],
+            cameraFocus: { position: [0, 0, 2.2], target: [0, 0, 0], zoomDistance: 2.2 },
+            internalParts: [],
+            order: 8,
           },
         ]),
       });
@@ -501,11 +641,298 @@ test.describe("3D Human Anatomy Lab E2E", () => {
     await expect(page.getByTestId("google-auth-gate")).toHaveCount(0);
     await expect(page.locator("canvas")).toBeVisible({ timeout: 25000 });
 
+    // Switch Skeleton / Muscle layer modes, 14 muscle groups, and educational movement animations
+    await page.getByTestId("mode-muscles-only").click();
+    await page.getByTestId("muscle-group-select").selectOption("upper-arm");
+    await page.getByTestId("muscle-anim-select").selectOption("arm-flex");
+    await page.getByTestId("mode-skeleton-only").click();
+    await page.getByTestId("mode-skeleton-muscles").click();
+
+    // 7-bosqich: Vessel filters (Arteries / Veins / All) on full body
+    await page.getByTestId("vessel-filter-arteries").click();
+    await page.getByTestId("vessel-filter-veins").click();
+    await page.getByTestId("vessel-filter-all").click();
+
+    // 3-bosqich + 7-bosqich: Heart cutaway, transparent, slow speed, phase step & Capillaries 3D
+    await page.getByTestId("organ-item-heart").click();
+    await expect(page.getByTestId("heart-view-cutaway")).toBeVisible({
+      timeout: 15000,
+    });
+    await page.getByTestId("heart-view-transparent").click();
+    await page.getByTestId("heart-view-cutaway").click();
+    await page.getByTestId("anim-speed-slow").click();
+    await page.getByTestId("anim-phase-atrial-systole").click();
+    await page.getByTestId("internal-part-heart-left-ventricle").click();
+    await expect(page.getByTestId("selected-cardio-part-details")).toContainText(
+      "Ventriculus sinister",
+    );
+    await page.getByTestId("heart-capillaries-toggle").click();
+    await expect(page.getByTestId("internal-part-cap-network")).toBeVisible({
+      timeout: 15000,
+    });
+    await page.getByTestId("internal-part-cap-network").click();
+    await expect(page.getByTestId("selected-cardio-part-details")).toContainText(
+      "Rete capillare",
+    );
+
+    // 3-bosqich: Lungs Alveoli 3D zoom & inhale phase
+    await page.getByTestId("organ-item-lungs").click();
+    await expect(page.getByTestId("lungs-alveoli-zoom")).toBeVisible({
+      timeout: 15000,
+    });
+    await page.getByTestId("lungs-alveoli-zoom").click();
+    await page.getByTestId("anim-phase-inhale").click();
+    await page.getByTestId("internal-part-lungs-alveoli").click();
+    await expect(page.getByTestId("selected-cardio-part-details")).toContainText(
+      "Alveoli pulmonis",
+    );
+
+    // 4-bosqich: Brain sections (Sagittal, Coronal), Corpus Callosum, Neuron 3D (Nodes of Ranvier), Spinal Cord cross-section
+    await page.getByTestId("organ-item-brain").click();
+    await expect(page.getByTestId("brain-view-sagittal")).toBeVisible({
+      timeout: 15000,
+    });
+    await page.getByTestId("brain-view-coronal").click();
+    await page.getByTestId("brain-view-sagittal").click();
+    await page.getByTestId("internal-part-brain-corpus-callosum").click();
+    await expect(page.getByTestId("selected-nervous-part-details")).toContainText(
+      "Corpus callosum",
+    );
+    await page.getByTestId("brain-submodel-neuron").click();
+    await expect(page.getByTestId("anim-phase-saltatory-axon")).toBeVisible({
+      timeout: 15000,
+    });
+    await page.getByTestId("anim-phase-saltatory-axon").click();
+    await page.getByTestId("internal-part-neuron-ranvier").click();
+    await expect(page.getByTestId("selected-nervous-part-details")).toContainText(
+      "Nodi Ranvier",
+    );
+    await page.getByTestId("brain-submodel-spinal_cord").click();
+    await page.getByTestId("internal-part-spinal-gray-matter").click();
+    await expect(page.getByTestId("selected-nervous-part-details")).toContainText(
+      "Substantia grisea",
+    );
+
+    // 5-bosqich: Digestive system (Stomach cutaway/rugae, Liver + Lobule 3D, Small Intestine + Villi 3D)
+    await page.getByTestId("organ-item-stomach").click();
+    await expect(page.getByTestId("digestive-view-cutaway")).toBeVisible({
+      timeout: 15000,
+    });
+    await page.getByTestId("digestive-view-transparent").click();
+    await page.getByTestId("digestive-view-cutaway").click();
+    await page.getByTestId("internal-part-stomach-rugae").click();
+    await expect(page.getByTestId("selected-digestive-part-details")).toContainText(
+      "Plicae gastricae",
+    );
+
+    await page.getByTestId("organ-item-liver").click();
+    await expect(page.getByTestId("digestive-micro-toggle")).toBeVisible({
+      timeout: 15000,
+    });
+    await page.getByTestId("internal-part-liver-gallbladder").click();
+    await expect(page.getByTestId("selected-digestive-part-details")).toContainText(
+      "Vesica biliaris",
+    );
+    await page.getByTestId("digestive-micro-toggle").click();
+    await page.getByTestId("internal-part-lobule-hepatocytes").click();
+    await expect(page.getByTestId("selected-digestive-part-details")).toContainText(
+      "Hepatocyti",
+    );
+
+    await page.getByTestId("organ-item-small-intestine").click();
+    await expect(page.getByTestId("digestive-micro-toggle")).toBeVisible({
+      timeout: 15000,
+    });
+    await page.getByTestId("digestive-micro-toggle").click();
+    await page.getByTestId("internal-part-villi-epithelium").click();
+    await expect(page.getByTestId("selected-digestive-part-details")).toContainText(
+      "Villi intestinales",
+    );
+
+    // 6-bosqich: Urinary system (Kidneys cutaway/pyramids, Nephron 3D/glomerulus, Bladder cutaway/detrusor)
+    await page.getByTestId("organ-item-kidneys").click();
+    await expect(page.getByTestId("urinary-nephron-toggle")).toBeVisible({
+      timeout: 15000,
+    });
+    await page.getByTestId("urinary-view-transparent").click();
+    await page.getByTestId("urinary-view-cutaway").click();
+    await page.getByTestId("internal-part-kidney-pyramids").click();
+    await expect(page.getByTestId("selected-urinary-part-details")).toContainText(
+      "Pyramides renales",
+    );
+    await page.getByTestId("urinary-nephron-toggle").click();
+    await page.getByTestId("internal-part-nephron-glomerulus").click();
+    await expect(page.getByTestId("selected-urinary-part-details")).toContainText(
+      "Glomerulus",
+    );
+
+    await page.getByTestId("organ-item-bladder").click();
+    await expect(page.getByTestId("urinary-view-cutaway")).toBeVisible({
+      timeout: 15000,
+    });
+    await page.getByTestId("internal-part-bladder-detrusor").click();
+    await expect(page.getByTestId("selected-urinary-part-details")).toContainText(
+      "Musculus detrusor vesicae",
+    );
+    await page.getByTestId("internal-part-bladder-urethra").click();
+    await expect(page.getByTestId("selected-urinary-part-details")).toContainText(
+      "Urethra",
+    );
+    await page.getByTestId("back-to-body-btn").click();
+
+    // 9-bosqich: Skin 3D Cross-Section (layers, thickness presets, 20 parts)
+    await page.getByTestId("skin-cross-section-btn").click();
+    await expect(page.getByTestId("skin-cross-section-panel")).toBeVisible({
+      timeout: 15000,
+    });
+    await page.getByTestId("skin-layer-dermis").click();
+    await page.getByTestId("skin-layer-dermis").click();
+    await page.getByTestId("skin-thickness-thick").click();
+    await page.getByTestId("skin-thickness-thin").click();
+    await page.getByTestId("skin-thickness-normal").click();
+    await page.getByTestId("skin-part-skin-meissner").click();
+    await expect(page.getByTestId("selected-skin-part-details")).toContainText(
+      "Corpuscula tactus",
+    );
+    await page.getByTestId("skin-part-skin-eccrine").click();
+    await expect(page.getByTestId("selected-skin-part-details")).toContainText(
+      "Glandulae sudoriferae merocrinae",
+    );
+    await page.getByTestId("back-to-body-btn").click();
+
+    // 11-bosqich: Endocrine System 3D & Hormones (7 glands, zero reproductive)
+    await page.getByTestId("endocrine-mode-btn").click();
+    await expect(page.getByTestId("endocrine-system-panel")).toBeVisible({
+      timeout: 15000,
+    });
+    await page.getByTestId("endocrine-gland-endocrine-pituitary").click();
+    await expect(page.getByTestId("selected-endocrine-details")).toContainText(
+      "Somatotropinum (GH)",
+    );
+    await page.getByTestId("endocrine-gland-endocrine-thyroid").click();
+    await expect(page.getByTestId("selected-endocrine-details")).toContainText(
+      "Tiroksin (T4) va triyodtironin (T3)",
+    );
+    await page.getByTestId("endocrine-gland-endocrine-adrenal").click();
+    await expect(page.getByTestId("selected-endocrine-details")).toContainText(
+      "Kortizol va adrenalin",
+    );
+    await page.getByTestId("endocrine-gland-endocrine-pancreas-islets").click();
+    await expect(page.getByTestId("selected-endocrine-details")).toContainText(
+      "Insulin va glukagon",
+    );
+    await page.getByTestId("back-to-body-btn").click();
+
     // Logout returns immediately to Google Auth Gate
     await page.getByTestId("auth-logout-btn").click();
     await expect(page.getByTestId("google-auth-gate")).toBeVisible({
       timeout: 10000,
     });
+    expect(errors).toEqual([]);
+  });
+
+  test("authenticated responsive layout passes across all 9 required viewports with zero horizontal overflow", async ({
+    page,
+  }) => {
+    const errors: string[] = [];
+    page.on("pageerror", (err) => errors.push(err.message));
+
+    await page.route("**/api/auth/status", async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({ googleConfigured: true }),
+      });
+    });
+    await page.route("**/api/auth/me", async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          user: {
+            id: "e2e-user-1",
+            email: "student@biologiya.uz",
+            emailVerified: true,
+            name: "Test Talaba",
+            provider: "google",
+            authProviders: ["google"],
+            role: "user",
+          },
+        }),
+      });
+    });
+    await page.route("**/api/systems", async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify([
+          { slug: "nervous", nameUz: "Asab tizimi", nameLatin: "Systema nervosum" },
+          { slug: "circulatory", nameUz: "Qon aylanish tizimi", nameLatin: "Systema cardiovasculare" },
+        ]),
+      });
+    });
+    await page.route("**/api/organs", async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify([
+          {
+            slug: "heart",
+            meshId: "Organ_Heart",
+            nameUz: "Yurak",
+            nameLatin: "Cor",
+            systemSlug: "circulatory",
+            locationUz: "Ko‘krak qafasi",
+            functionUz: "Qon haydaydi",
+            howItWorksUz: "Ritmik qisqaradi",
+            compositionUz: "Miokard",
+            connectionsUz: [],
+            modelUrl: "/assets/models/organs/heart.glb",
+            animationUrl: "",
+            animationName: "heartbeat",
+            animationDescriptionUz: "Yurak urishi",
+            cameraFocus: { position: [0, 0, 1], target: [0, 0, 0], zoomDistance: 1.5 },
+            internalParts: [],
+            order: 1,
+          },
+        ]),
+      });
+    });
+    await page.route("**/api/bones", async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify([]),
+      });
+    });
+
+    const targetViewports = [
+      { width: 320, height: 640 },
+      { width: 375, height: 812 },
+      { width: 390, height: 844 },
+      { width: 430, height: 932 },
+      { width: 768, height: 1024 },
+      { width: 1024, height: 768 },
+      { width: 1366, height: 768 },
+      { width: 1440, height: 900 },
+      { width: 1920, height: 1080 },
+    ];
+
+    await page.goto("/");
+    await expect(page.locator("canvas")).toBeVisible({ timeout: 20000 });
+
+    for (const vp of targetViewports) {
+      await page.setViewportSize(vp);
+      const canvasBox = await page.locator("canvas").boundingBox();
+      expect(canvasBox).not.toBeNull();
+      expect(canvasBox!.width).toBeGreaterThan(180);
+      expect(canvasBox!.height).toBeGreaterThan(180);
+      const hasOverflow = await page.evaluate(
+        () => document.documentElement.scrollWidth > window.innerWidth,
+      );
+      expect(hasOverflow).toBe(false);
+    }
+
     expect(errors).toEqual([]);
   });
 });

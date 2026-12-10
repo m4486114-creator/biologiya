@@ -12,16 +12,33 @@ import type {
   LayerVisibility,
   Organ,
 } from "@/types/anatomy";
-import { BodyScene } from "./BodyScene";
+import { BodyScene, type VesselFilter } from "./BodyScene";
 import { CanvasErrorBoundary } from "./CanvasErrorBoundary";
-import { FocusedBoneScene } from "./FocusedBoneScene";
-import { FocusedOrganScene } from "./FocusedOrganScene";
+import {
+  FocusedOrganScene,
+  type BrainSubModel,
+  type BrainViewMode,
+  type DigestiveSubModel,
+  type DigestiveViewMode,
+  type HeartSubModel,
+  type HeartViewMode,
+  type OrganAnimPhase,
+  type UrinarySubModel,
+  type UrinaryViewMode,
+} from "./FocusedOrganScene";
 import { FocusedRegionScene } from "./FocusedRegionScene";
+import { FocusedSkinScene, type SkinThicknessPreset } from "./FocusedSkinScene";
+import { FocusedEndocrineScene } from "./FocusedEndocrineScene";
 import type {
   AnatomyRegion,
   RegionLayerKey,
   RegionPart,
 } from "@/data/regions";
+import type { MuscleAnimationMode, MuscleInfo } from "@/data/muscles";
+import type { NervousPartInfo } from "@/data/nervous";
+import type { SkinLayerGroup, SkinPartInfo } from "@/data/skin";
+import type { EndocrineGlandInfo } from "@/data/endocrine";
+import type { VesselInfo } from "@/data/circulatory";
 
 interface AnatomyCanvasProps {
   organs: Organ[];
@@ -29,6 +46,13 @@ interface AnatomyCanvasProps {
   layers: LayerVisibility;
   selectedOrgan: Organ | null;
   selectedBone: Bone | null;
+  selectedMuscle: MuscleInfo | null;
+  selectedNervous?: NervousPartInfo | null;
+  selectedVessel?: VesselInfo | null;
+  vesselFilter?: VesselFilter;
+  muscleGroupFilter?: string;
+  isolateSelectedMuscle?: boolean;
+  muscleAnimMode?: MuscleAnimationMode;
   selectedRegion: AnatomyRegion | null;
   selectedRegionPart: RegionPart | null;
   regionLayers: Record<RegionLayerKey, boolean>;
@@ -37,16 +61,38 @@ interface AnatomyCanvasProps {
   selectedPartId: string | null;
   onSelectOrgan: (organ: Organ) => void;
   onSelectBone: (bone: Bone) => void;
+  onSelectMuscle: (muscle: MuscleInfo) => void;
+  onSelectNervous?: (part: NervousPartInfo) => void;
+  onSelectVessel?: (vessel: VesselInfo) => void;
   onSelectPart: (part: InternalPart | null) => void;
   autoRotate: boolean;
   onUserInteractionPauseAutoRotate: () => void;
   isAnimationPlaying: boolean;
   replayToken: number;
+  heartViewMode?: HeartViewMode;
+  heartSubModel?: HeartSubModel;
+  brainViewMode?: BrainViewMode;
+  brainSubModel?: BrainSubModel;
+  digestiveViewMode?: DigestiveViewMode;
+  digestiveSubModel?: DigestiveSubModel;
+  urinaryViewMode?: UrinaryViewMode;
+  urinarySubModel?: UrinarySubModel;
+  alveoliZoom?: boolean;
+  organAnimSpeed?: number;
+  organAnimPhase?: OrganAnimPhase;
   zoomCommand: { dir: "in" | "out"; tick: number } | null;
   resetTick: number;
   cameraPreset: { preset: CameraPreset; tick: number } | null;
   onFpsChange?: (fps: number, lowQuality: boolean) => void;
   skinSolid?: boolean;
+  skinCrossSectionMode?: boolean;
+  skinSectionLayers?: Record<SkinLayerGroup, boolean>;
+  skinThicknessPreset?: SkinThicknessPreset;
+  selectedSkinPart?: SkinPartInfo | null;
+  onSelectSkinPart?: (part: SkinPartInfo | null) => void;
+  endocrineMode?: boolean;
+  selectedEndocrineGland?: EndocrineGlandInfo | null;
+  onSelectEndocrineGland?: (gland: EndocrineGlandInfo | null) => void;
 }
 
 const PRESET_VECTORS: Record<CameraPreset, [number, number, number]> = {
@@ -61,6 +107,7 @@ const PRESET_VECTORS: Record<CameraPreset, [number, number, number]> = {
 function CameraController({
   focusKey,
   hasFocusTarget,
+  boneFocus,
   autoRotate,
   onUserInteractionPauseAutoRotate,
   zoomCommand,
@@ -70,6 +117,7 @@ function CameraController({
 }: {
   focusKey: string | null;
   hasFocusTarget: boolean;
+  boneFocus: { target: [number, number, number]; distance: number } | null;
   autoRotate: boolean;
   onUserInteractionPauseAutoRotate: () => void;
   zoomCommand: { dir: "in" | "out"; tick: number } | null;
@@ -77,6 +125,14 @@ function CameraController({
   cameraPreset: { preset: CameraPreset; tick: number } | null;
   onFpsChange?: (fps: number, lowQuality: boolean) => void;
   skinSolid?: boolean;
+  skinCrossSectionMode?: boolean;
+  skinSectionLayers?: Record<SkinLayerGroup, boolean>;
+  skinThicknessPreset?: SkinThicknessPreset;
+  selectedSkinPart?: SkinPartInfo | null;
+  onSelectSkinPart?: (part: SkinPartInfo | null) => void;
+  endocrineMode?: boolean;
+  selectedEndocrineGland?: EndocrineGlandInfo | null;
+  onSelectEndocrineGland?: (gland: EndocrineGlandInfo | null) => void;
 }) {
   const controlsRef = useRef<OrbitControlsImpl | null>(null);
   const { camera, size } = useThree();
@@ -92,6 +148,19 @@ function CameraController({
   const lowQualityRef = useRef(false);
 
   useEffect(() => {
+    if (
+      boneFocus &&
+      (focusKey?.startsWith("bone:") || focusKey?.startsWith("muscle:"))
+    ) {
+      const [tx, ty, tz] = boneFocus.target;
+      desiredTargetRef.current = new THREE.Vector3(tx, ty, tz);
+      desiredPosRef.current = new THREE.Vector3(
+        tx + boneFocus.distance * 0.18,
+        ty + boneFocus.distance * 0.08,
+        tz + boneFocus.distance * portraitScale,
+      );
+      return;
+    }
     if (focusKey) {
       desiredPosRef.current = new THREE.Vector3(0, 0.15, 2.1 * portraitScale);
       desiredTargetRef.current = new THREE.Vector3(0, 0, 0);
@@ -99,7 +168,7 @@ function CameraController({
       desiredPosRef.current = new THREE.Vector3(0, 0.12, 2.45 * portraitScale);
       desiredTargetRef.current = new THREE.Vector3(0, 0, 0);
     }
-  }, [focusKey, portraitScale]);
+  }, [focusKey, boneFocus, portraitScale]);
 
   useEffect(() => {
     if (resetTick === 0) return;
@@ -126,7 +195,7 @@ function CameraController({
     const target = controlsRef.current.target;
     const offset = camera.position.clone().sub(target);
     const factor = zoomCommand.dir === "in" ? 0.78 : 1.28;
-    const nextLen = THREE.MathUtils.clamp(offset.length() * factor, 0.85, 5.2);
+    const nextLen = THREE.MathUtils.clamp(offset.length() * factor, 0.28, 5.2);
     offset.setLength(nextLen);
     desiredPosRef.current = target.clone().add(offset);
   }, [zoomCommand, camera]);
@@ -170,7 +239,7 @@ function CameraController({
       rotateSpeed={0.85}
       zoomSpeed={1.1}
       enablePan={false}
-      minDistance={0.85}
+      minDistance={0.28}
       maxDistance={5.2}
       minPolarAngle={0.08}
       maxPolarAngle={Math.PI - 0.08}
@@ -194,22 +263,42 @@ function CameraController({
 export function AnatomyCanvas(props: AnatomyCanvasProps) {
   const [, setLowQuality] = useState(false);
   const [canvasKey, setCanvasKey] = useState(0);
+  const [boneFocus, setBoneFocus] = useState<{
+    target: [number, number, number];
+    distance: number;
+  } | null>(null);
   const [isMobileDevice] = useState(() =>
     typeof window !== "undefined" ? window.innerWidth < 768 : false,
   );
 
   const focusKey = props.selectedOrgan
-    ? `organ:${props.selectedOrgan.slug}`
+    ? `organ:${props.selectedOrgan.slug}:${props.heartSubModel ?? "heart"}:${props.brainSubModel ?? "brain"}:${props.digestiveSubModel ?? "organ"}:${props.urinarySubModel ?? "organ"}`
     : props.selectedBone
       ? `bone:${props.selectedBone.slug}`
-      : props.selectedRegion
-        ? `region:${props.selectedRegion.slug}`
-        : null;
+      : props.selectedMuscle
+        ? `muscle:${props.selectedMuscle.id}`
+        : props.selectedNervous
+          ? `nervous:${props.selectedNervous.id}`
+          : props.selectedVessel
+            ? `vessel:${props.selectedVessel.id}`
+            : props.selectedRegion
+              ? `region:${props.selectedRegion.slug}`
+              : props.skinCrossSectionMode
+                ? "skin:cross-section"
+                : props.endocrineMode
+                  ? "endocrine:system"
+                  : null;
 
   return (
     <div
-      style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }}
-      className="absolute inset-0 select-none"
+      style={{
+        position: "absolute",
+        inset: 0,
+        width: "100%",
+        height: "100%",
+        zIndex: 0,
+      }}
+      className="absolute inset-0 z-0 select-none"
     >
       <CanvasErrorBoundary onReset={() => setCanvasKey((k) => k + 1)}>
         <Canvas
@@ -244,17 +333,23 @@ export function AnatomyCanvas(props: AnatomyCanvasProps) {
           <Suspense fallback={null}>
             {props.selectedOrgan ? (
               <FocusedOrganScene
-                key={props.selectedOrgan.slug}
+                key={`${props.selectedOrgan.slug}-${props.heartSubModel ?? "heart"}-${props.brainSubModel ?? "brain"}-${props.digestiveSubModel ?? "organ"}-${props.urinarySubModel ?? "organ"}`}
                 organ={props.selectedOrgan}
                 selectedPartId={props.selectedPartId}
                 onSelectPart={props.onSelectPart}
                 isPlaying={props.isAnimationPlaying}
                 replayToken={props.replayToken}
-              />
-            ) : props.selectedBone ? (
-              <FocusedBoneScene
-                key={props.selectedBone.slug}
-                bone={props.selectedBone}
+                heartViewMode={props.heartViewMode}
+                heartSubModel={props.heartSubModel}
+                brainViewMode={props.brainViewMode}
+                brainSubModel={props.brainSubModel}
+                digestiveViewMode={props.digestiveViewMode}
+                digestiveSubModel={props.digestiveSubModel}
+                urinaryViewMode={props.urinaryViewMode}
+                urinarySubModel={props.urinarySubModel}
+                alveoliZoom={props.alveoliZoom}
+                animSpeed={props.organAnimSpeed}
+                animPhase={props.organAnimPhase}
               />
             ) : props.selectedRegion ? (
               <FocusedRegionScene
@@ -265,6 +360,28 @@ export function AnatomyCanvas(props: AnatomyCanvasProps) {
                 regionLayers={props.regionLayers}
                 isolatePart={props.isolateRegionPart}
               />
+            ) : props.skinCrossSectionMode ? (
+              <FocusedSkinScene
+                skinLayers={
+                  props.skinSectionLayers ?? {
+                    epidermis: true,
+                    dermis: true,
+                    hypodermis: true,
+                    appendages: true,
+                    neurovascular: true,
+                  }
+                }
+                thicknessPreset={props.skinThicknessPreset ?? "normal"}
+                selectedSkinPart={props.selectedSkinPart ?? null}
+                onSelectSkinPart={props.onSelectSkinPart ?? (() => {})}
+                isPlaying={props.isAnimationPlaying}
+              />
+            ) : props.endocrineMode ? (
+              <FocusedEndocrineScene
+                selectedGland={props.selectedEndocrineGland ?? null}
+                onSelectGland={props.onSelectEndocrineGland ?? (() => {})}
+                isPlaying={props.isAnimationPlaying}
+              />
             ) : (
               <BodyScene
                 organs={props.organs}
@@ -272,8 +389,30 @@ export function AnatomyCanvas(props: AnatomyCanvasProps) {
                 layers={props.layers}
                 selectedOrgan={props.selectedOrgan}
                 selectedBone={props.selectedBone}
+                selectedMuscle={props.selectedMuscle}
+                selectedNervous={props.selectedNervous}
+                selectedVessel={props.selectedVessel}
+                vesselFilter={props.vesselFilter}
+                muscleGroupFilter={props.muscleGroupFilter}
+                isolateSelectedMuscle={props.isolateSelectedMuscle}
+                muscleAnimMode={props.muscleAnimMode}
                 onSelectOrgan={props.onSelectOrgan}
                 onSelectBone={props.onSelectBone}
+                onSelectMuscle={props.onSelectMuscle}
+                onSelectNervous={props.onSelectNervous}
+                onSelectVessel={props.onSelectVessel}
+                onBoneFocusBox={(target, distance) =>
+                  setBoneFocus({ target, distance })
+                }
+                onMuscleFocusBox={(target, distance) =>
+                  setBoneFocus({ target, distance })
+                }
+                onNervousFocusBox={(target, distance) =>
+                  setBoneFocus({ target, distance })
+                }
+                onVesselFocusBox={(target, distance) =>
+                  setBoneFocus({ target, distance })
+                }
                 isAnimationPlaying={props.isAnimationPlaying}
                 skinSolid={props.skinSolid}
               />
@@ -283,8 +422,23 @@ export function AnatomyCanvas(props: AnatomyCanvasProps) {
           <CameraController
             focusKey={focusKey}
             hasFocusTarget={Boolean(
-              props.selectedOrgan || props.selectedBone || props.selectedRegion,
+              props.selectedOrgan ||
+                props.selectedBone ||
+                props.selectedMuscle ||
+                props.selectedNervous ||
+                props.selectedVessel ||
+                props.selectedRegion ||
+                props.skinCrossSectionMode ||
+                props.endocrineMode,
             )}
+            boneFocus={
+              props.selectedBone ||
+              props.selectedMuscle ||
+              props.selectedNervous ||
+              props.selectedVessel
+                ? boneFocus
+                : null
+            }
             autoRotate={props.autoRotate}
             onUserInteractionPauseAutoRotate={
               props.onUserInteractionPauseAutoRotate
