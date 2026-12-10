@@ -6,7 +6,9 @@ import {
   Activity,
   ArrowLeft,
   Calendar,
+  CheckCircle2,
   LogIn,
+  Phone,
   ShieldAlert,
   ShieldCheck,
   Users,
@@ -119,13 +121,15 @@ export default function AdminDashboardPage() {
         </div>
 
         {/* KPI Cards */}
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-8">
           {[
             { label: "Jami foydalanuvchilar", value: stats.totalUsers, icon: Users },
             { label: "Bugun qo‘shilgan", value: stats.registeredToday, icon: Calendar },
             { label: "Oxirgi 7 kun", value: stats.registeredLast7Days, icon: Activity },
             { label: "Oxirgi 30 kun", value: stats.registeredLast30Days, icon: Activity },
             { label: "Google orqali", value: stats.googleUsersCount, icon: ShieldCheck },
+            { label: "Telefon orqali", value: stats.phoneUsersCount, icon: Phone },
+            { label: "Tasdiqlangan (+998)", value: stats.verifiedPhonesCount, icon: CheckCircle2 },
             { label: "Faol (7 kun)", value: stats.activeLast7Days, icon: Users },
           ].map((kpi) => {
             const Icon = kpi.icon;
@@ -212,6 +216,8 @@ export default function AdminDashboardPage() {
                 <tr>
                   <th className="px-4 py-2.5">Ism</th>
                   <th className="px-4 py-2.5">Email</th>
+                  <th className="px-4 py-2.5">Telefon</th>
+                  <th className="px-4 py-2.5">Usul</th>
                   <th className="px-4 py-2.5">Rol</th>
                   <th className="px-4 py-2.5">Kirishlar</th>
                   <th className="px-4 py-2.5">Ro‘yxatdan o‘tgan</th>
@@ -224,7 +230,24 @@ export default function AdminDashboardPage() {
                     <td className="px-4 py-2.5 font-medium text-white">
                       {u.name}
                     </td>
-                    <td className="px-4 py-2.5 text-slate-300">{u.email}</td>
+                    <td className="px-4 py-2.5 text-slate-300">
+                      {u.email || "—"}
+                    </td>
+                    <td className="px-4 py-2.5 text-slate-300">
+                      {u.phone ? (
+                        <span className="inline-flex items-center gap-1">
+                          {u.phone}
+                          {u.phoneVerified && (
+                            <CheckCircle2 className="h-3 w-3 text-emerald-400" />
+                          )}
+                        </span>
+                      ) : (
+                        "—"
+                      )}
+                    </td>
+                    <td className="px-4 py-2.5 text-slate-300">
+                      {(u.authProviders ?? [u.provider]).join(", ")}
+                    </td>
                     <td className="px-4 py-2.5">
                       <span
                         className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
@@ -255,3 +278,4 @@ export default function AdminDashboardPage() {
     </div>
   );
 }
+

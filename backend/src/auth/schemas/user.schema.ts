@@ -8,8 +8,17 @@ export class User {
   @Prop({ unique: true, sparse: true })
   googleId?: string;
 
-  @Prop({ required: true, unique: true, lowercase: true, trim: true })
-  email!: string;
+  @Prop({ unique: true, sparse: true, lowercase: true, trim: true })
+  email?: string;
+
+  @Prop({ unique: true, sparse: true, trim: true })
+  phone?: string;
+
+  @Prop({ default: false })
+  phoneVerified!: boolean;
+
+  @Prop()
+  phoneVerifiedAt?: Date;
 
   @Prop({ required: true, trim: true })
   name!: string;
@@ -19,6 +28,9 @@ export class User {
 
   @Prop({ default: 'google' })
   provider!: string;
+
+  @Prop({ type: [String], default: ['google'] })
+  authProviders!: string[];
 
   @Prop({ enum: ['user', 'admin'], default: 'user' })
   role!: 'user' | 'admin';

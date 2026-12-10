@@ -348,4 +348,33 @@ test.describe("3D Human Anatomy Lab E2E", () => {
     ).toBeVisible({ timeout: 15000 });
     expect(errors).toEqual([]);
   });
+
+  test("opens +998 phone OTP login modal, rejects foreign country codes, and reports SMS config state", async ({
+    page,
+  }) => {
+    const errors: string[] = [];
+    page.on("pageerror", (err) => errors.push(err.message));
+
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/");
+
+    await page.getByTestId("auth-login-btn").click();
+    await expect(page.getByTestId("auth-modal")).toBeVisible();
+
+    const phoneInput = page.getByTestId("phone-input");
+    await phoneInput.fill("+79991234567");
+    await expect(page.getByTestId("auth-modal-error")).toContainText("+998");
+
+    await phoneInput.fill("901234567");
+    await expect(phoneInput).toHaveValue("90 123 45 67");
+    await page.getByTestId("send-otp-btn").click();
+
+    // When ESKIZ_* is not configured, server returns 503 and modal shows explicit error (never fakes SMS)
+    await expect(page.getByTestId("auth-modal-error")).toBeVisible({
+      timeout: 15000,
+    });
+    await page.getByTestId("auth-modal-close").click();
+    await expect(page.getByTestId("auth-modal")).toBeHidden();
+    expect(errors).toEqual([]);
+  });
 });

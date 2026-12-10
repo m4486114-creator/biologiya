@@ -17,6 +17,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { AnatomyCanvas } from "@/components/three/AnatomyCanvas";
+import { AuthModal } from "@/components/ui/AuthModal";
 import { BiologiyaLogo } from "@/components/ui/BiologiyaLogo";
 import { IntroSplash } from "@/components/ui/IntroSplash";
 import { OrganInfoPanel } from "@/components/ui/OrganInfoPanel";
@@ -27,7 +28,6 @@ import { fetchBones, fetchOrgans, fetchSystems } from "@/lib/api";
 import {
   fetchAuthStatus,
   fetchCurrentUser,
-  getGoogleLoginUrl,
   logoutUser,
   type AuthUser,
 } from "@/lib/auth";
@@ -134,6 +134,8 @@ export default function AnatomyLabPage() {
   const [lang, setLang] = useState<Lang>("uz");
   const [authUser, setAuthUser] = useState<AuthUser | null>(null);
   const [googleConfigured, setGoogleConfigured] = useState(false);
+  const [smsConfigured, setSmsConfigured] = useState(false);
+  const [authModalOpen, setAuthModalOpen] = useState(false);
   const [authNotice, setAuthNotice] = useState<string | null>(null);
 
   useEffect(() => {
@@ -149,7 +151,10 @@ export default function AnatomyLabPage() {
       }
     });
     fetchCurrentUser().then((u) => setAuthUser(u));
-    fetchAuthStatus().then((s) => setGoogleConfigured(s.googleConfigured));
+    fetchAuthStatus().then((s) => {
+      setGoogleConfigured(s.googleConfigured);
+      setSmsConfigured(s.smsConfigured);
+    });
   }, []);
 
   const changeLang = useCallback((next: Lang) => {
@@ -570,9 +575,19 @@ export default function AnatomyLabPage() {
             ))}
           </div>
 
-          {/* Google Auth / Admin Link */}
+          {/* Phone OTP & Google Auth / Admin Link */}
           {authUser ? (
-            <div className="hidden items-center gap-1.5 md:flex">
+            <div className="flex items-center gap-1.5">
+              {!authUser.phoneVerified && (
+                <button
+                  type="button"
+                  data-testid="auth-link-phone-btn"
+                  onClick={() => setAuthModalOpen(true)}
+                  className="hidden min-h-[34px] items-center gap-1 rounded-lg bg-cyan-500/15 px-2.5 py-1 text-[11px] font-semibold text-cyan-200 ring-1 ring-cyan-400/40 hover:bg-cyan-500/25 md:inline-flex"
+                >
+                  +998
+                </button>
+              )}
               {authUser.role === "admin" && (
                 <Link
                   href="/admin"
@@ -580,7 +595,7 @@ export default function AnatomyLabPage() {
                   className="inline-flex min-h-[34px] items-center gap-1 rounded-lg bg-amber-500/15 px-2.5 py-1 text-[11px] font-semibold text-amber-200 ring-1 ring-amber-400/40 hover:bg-amber-500/25"
                 >
                   <ShieldCheck className="h-3.5 w-3.5" />
-                  <span>{UI_TEXT[lang].adminPanel}</span>
+                  <span className="hidden sm:inline">{UI_TEXT[lang].adminPanel}</span>
                 </Link>
               )}
               <button
@@ -590,7 +605,7 @@ export default function AnatomyLabPage() {
                   await logoutUser();
                   setAuthUser(null);
                 }}
-                title={`${authUser.name} (${authUser.email})`}
+                title={`${authUser.name} (${authUser.email || authUser.phone})`}
                 className="inline-flex min-h-[34px] items-center gap-1 rounded-lg bg-slate-900 px-2.5 py-1 text-[11px] font-medium text-slate-200 ring-1 ring-slate-700 hover:text-white"
               >
                 <LogOut className="h-3.5 w-3.5 text-rose-400" />
@@ -601,18 +616,12 @@ export default function AnatomyLabPage() {
             <button
               type="button"
               data-testid="auth-login-btn"
-              onClick={() => {
-                if (!googleConfigured) {
-                  setAuthNotice(UI_TEXT[lang].oauthNotConfigured);
-                  return;
-                }
-                window.location.href = getGoogleLoginUrl("/");
-              }}
-              className="hidden min-h-[34px] items-center gap-1 rounded-lg bg-cyan-500/15 px-2.5 py-1 text-[11px] font-semibold text-cyan-200 ring-1 ring-cyan-400/40 transition hover:bg-cyan-500/25 md:inline-flex"
+              onClick={() => setAuthModalOpen(true)}
+              className="inline-flex min-h-[34px] items-center gap-1 rounded-lg bg-cyan-500/15 px-2.5 py-1 text-[11px] font-semibold text-cyan-200 ring-1 ring-cyan-400/40 transition hover:bg-cyan-500/25"
             >
               <LogIn className="h-3.5 w-3.5" />
-              <span className="hidden xl:inline">
-                {UI_TEXT[lang].loginGoogle}
+              <span className="hidden sm:inline">
+                {lang === "ru" ? "Войти" : lang === "en" ? "Sign in" : "Kirish"}
               </span>
             </button>
           )}
@@ -1087,6 +1096,15 @@ export default function AnatomyLabPage() {
           onClose={() => setRightOpen(false)}
         />
       </div>
+      <AuthModal
+        isOpen={authModalOpen}
+        onClose={() => setAuthModalOpen(false)}
+        lang={lang}
+        googleConfigured={googleConfigured}
+        smsConfigured={smsConfigured}
+        currentUser={authUser}
+        onAuthenticated={(u) => setAuthUser(u)}
+      />
       {authNotice && (
         <div className="fixed bottom-4 right-4 z-50 flex max-w-sm items-center gap-2 rounded-xl border border-amber-400/40 bg-[#081224]/95 px-3.5 py-2.5 text-xs text-amber-200 shadow-2xl">
           <span>{authNotice}</span>
