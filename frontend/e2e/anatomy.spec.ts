@@ -386,13 +386,16 @@ test.describe("3D Human Anatomy Lab E2E", () => {
     );
     expect(overflow).toBe(false);
 
-    // Official Google SVG logo present & missing config reported cleanly
+    // Official Google SVG logo present & clicking navigates to Google OAuth
     const googleBtn = page.getByTestId("google-gate-login-btn");
     await expect(googleBtn.locator("svg")).toBeVisible();
-    await googleBtn.click();
-    await expect(page.getByTestId("google-gate-error")).toContainText(
-      "GOOGLE_CLIENT_ID",
-    );
+    await Promise.all([
+      page.waitForURL(/accounts\.google\.com|\/api\/auth\/google/, {
+        timeout: 15000,
+      }),
+      googleBtn.click(),
+    ]);
+    expect(page.url()).toContain("accounts.google.com");
 
     // /admin also blocks unauthenticated users
     await page.goto("/admin");
