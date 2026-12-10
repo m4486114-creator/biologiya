@@ -26,6 +26,7 @@ export interface SessionPayload {
 export interface SafeUser {
   id: string;
   email: string;
+  emailVerified: boolean;
   phone: string;
   phoneVerified: boolean;
   name: string;
@@ -344,6 +345,79 @@ export class AuthService {
     return `https://accounts.google.com/o/oauth2/v2/auth?${params.toString()}`;
   }
 
+  async verifyGoogleIdToken(idToken: string): Promise<{
+    sub: string;
+    email: string;
+    emailVerified: boolean;
+    name: string;
+    picture: string;
+  }> {
+    const clientId = process.env.GOOGLE_CLIENT_ID;
+    if (!clientId) {
+      throw new ServiceUnavailableException('Google OAuth is not configured.');
+    }
+    if (!idToken || typeof idToken !== 'string') {
+      throw new BadRequestException('Google ID token talab qilinadi.');
+    }
+
+    const res = await fetch(
+      `https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(idToken)}`,
+    );
+    if (!res.ok) {
+      throw new UnauthorizedException('Google ID token tekshiruvdan o‘tmadi.');
+    }
+
+    const payload = (await res.json()) as {
+      aud?: string;
+      iss?: string;
+      sub?: string;
+      email?: string;
+      email_verified?: boolean | string;
+      name?: string;
+      picture?: string;
+    };
+
+    if (payload.aud !== clientId) {
+      throw new UnauthorizedException('Google ID token auditoriyasi mos emas.');
+    }
+    if (
+      payload.iss !== 'accounts.google.com' &&
+      payload.iss !== 'https://accounts.google.com'
+    ) {
+      throw new UnauthorizedException('Google ID token manbasi noto‘g‘ri.');
+    }
+    const emailVerified =
+      payload.email_verified === true || payload.email_verified === 'true';
+    if (!emailVerified || !payload.email || !payload.sub) {
+      throw new UnauthorizedException(
+        'Google hisobi yoki email manzili tasdiqlanmagan.',
+      );
+    }
+
+    return {
+      sub: payload.sub,
+      email: payload.email,
+      emailVerified: true,
+      name: payload.name ?? payload.email.split('@')[0],
+      picture: payload.picture ?? '',
+    };
+  }
+
+  async loginWithGoogleIdToken(
+    credential: string,
+  ): Promise<{ token: string; user: SafeUser }> {
+    const verified = await this.verifyGoogleIdToken(credential);
+    const user = await this.upsertGoogleUser({
+      googleId: verified.sub,
+      email: verified.email,
+      emailVerified: verified.emailVerified,
+      name: verified.name,
+      picture: verified.picture,
+    });
+    const token = this.signSessionToken(user);
+    return { token, user };
+  }
+
   async exchangeGoogleCode(
     code: string,
     redirectUri: string,
@@ -370,7 +444,24 @@ export class AuthService {
       throw new UnauthorizedException('Google OAuth token exchange failed.');
     }
 
-    const tokenJson = (await tokenRes.json()) as { access_token?: string };
+    const tokenJson = (await tokenRes.json()) as {
+      access_token?: string;
+      id_token?: string;
+    };
+
+    if (tokenJson.id_token) {
+      const verified = await this.verifyGoogleIdToken(tokenJson.id_token);
+      const user = await this.upsertGoogleUser({
+        googleId: verified.sub,
+        email: verified.email,
+        emailVerified: verified.emailVerified,
+        name: verified.name,
+        picture: verified.picture,
+      });
+      const token = this.signSessionToken(user);
+      return { token, user };
+    }
+
     if (!tokenJson.access_token) {
       throw new UnauthorizedException('Missing Google access token.');
     }
@@ -388,16 +479,20 @@ export class AuthService {
     const profile = (await profileRes.json()) as {
       sub?: string;
       email?: string;
+      email_verified?: boolean;
       name?: string;
       picture?: string;
     };
-    if (!profile.email) {
-      throw new UnauthorizedException('Google profile has no email.');
+    if (!profile.email || profile.email_verified === false) {
+      throw new UnauthorizedException(
+        'Google profile has no verified email.',
+      );
     }
 
     const user = await this.upsertGoogleUser({
       googleId: profile.sub ?? profile.email,
       email: profile.email,
+      emailVerified: Boolean(profile.email_verified ?? true),
       name: profile.name ?? profile.email.split('@')[0],
       picture: profile.picture ?? '',
     });
@@ -409,6 +504,7 @@ export class AuthService {
   async upsertGoogleUser(profile: {
     googleId: string;
     email: string;
+    emailVerified?: boolean;
     name: string;
     picture?: string;
   }): Promise<SafeUser> {
@@ -423,6 +519,7 @@ export class AuthService {
     if (existing) {
       existing.googleId = profile.googleId;
       existing.email = email;
+      existing.emailVerified = profile.emailVerified ?? true;
       existing.name = profile.name || existing.name;
       existing.picture = profile.picture ?? existing.picture;
       existing.lastLoginAt = new Date();
@@ -436,6 +533,7 @@ export class AuthService {
       doc = await this.userModel.create({
         googleId: profile.googleId,
         email,
+        emailVerified: profile.emailVerified ?? true,
         name: profile.name,
         picture: profile.picture ?? '',
         provider: 'google',
@@ -586,6 +684,7 @@ export class AuthService {
   private toSafeUser(doc: {
     _id: unknown;
     email?: string;
+    emailVerified?: boolean;
     phone?: string;
     phoneVerified?: boolean;
     name: string;
@@ -600,6 +699,7 @@ export class AuthService {
     return {
       id: String(doc._id),
       email: doc.email ?? '',
+      emailVerified: Boolean(doc.emailVerified),
       phone: doc.phone ?? '',
       phoneVerified: Boolean(doc.phoneVerified),
       name: doc.name,

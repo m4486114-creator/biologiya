@@ -236,4 +236,80 @@ describe('AuthService Phone OTP (+998)', () => {
     expect(stats.verifiedPhonesCount).toBe(1);
     expect(stats.googleUsersCount).toBe(1);
   });
+
+  it('verifies Google ID token, enforces email_verified, deduplicates repeat logins, and blocks auto-admin', async () => {
+    process.env.GOOGLE_CLIENT_ID = 'google-client-123';
+    process.env.GOOGLE_CLIENT_SECRET = 'google-secret-xyz';
+    process.env.ADMIN_EMAILS = 'admin@biologiya.uz';
+
+    const authUrl = service.getGoogleAuthUrl(
+      'https://biologiya-api.vercel.app/api/auth/google/callback',
+      'Lw',
+    );
+    expect(authUrl).toContain('prompt=select_account');
+    expect(authUrl).toContain('client_id=google-client-123');
+
+    const fetchSpy = vi.spyOn(globalThis, 'fetch');
+
+    // 1. Rejects unverified email
+    fetchSpy.mockResolvedValueOnce(
+      new Response(
+        JSON.stringify({
+          aud: 'google-client-123',
+          iss: 'https://accounts.google.com',
+          sub: 'g-sub-1',
+          email: 'unverified@gmail.com',
+          email_verified: false,
+        }),
+        { status: 200 },
+      ),
+    );
+    await expect(service.loginWithGoogleIdToken('fake-jwt')).rejects.toThrow(
+      UnauthorizedException,
+    );
+
+    // 2. Rejects mismatched audience
+    fetchSpy.mockResolvedValueOnce(
+      new Response(
+        JSON.stringify({
+          aud: 'wrong-client',
+          iss: 'https://accounts.google.com',
+          sub: 'g-sub-1',
+          email: 'user@gmail.com',
+          email_verified: true,
+        }),
+        { status: 200 },
+      ),
+    );
+    await expect(service.loginWithGoogleIdToken('fake-jwt')).rejects.toThrow(
+      UnauthorizedException,
+    );
+
+    // 3. First valid login creates non-admin user; second reuses same user
+    const validPayload = {
+      aud: 'google-client-123',
+      iss: 'https://accounts.google.com',
+      sub: 'g-sub-42',
+      email: 'student@gmail.com',
+      email_verified: true,
+      name: 'Ali Valiyev',
+      picture: 'https://lh3.googleusercontent.com/avatar.png',
+    };
+    fetchSpy.mockResolvedValueOnce(
+      new Response(JSON.stringify(validPayload), { status: 200 }),
+    );
+    const first = await service.loginWithGoogleIdToken('valid-id-token');
+    expect(first.user.role).toBe('user');
+    expect(first.user.emailVerified).toBe(true);
+    expect(first.user.picture).toContain('googleusercontent.com');
+
+    fetchSpy.mockResolvedValueOnce(
+      new Response(JSON.stringify(validPayload), { status: 200 }),
+    );
+    const second = await service.loginWithGoogleIdToken('valid-id-token');
+    expect(second.user.id).toBe(first.user.id);
+    expect(second.user.loginCount).toBe(2);
+
+    fetchSpy.mockRestore();
+  });
 });

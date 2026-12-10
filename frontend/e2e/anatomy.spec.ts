@@ -373,6 +373,16 @@ test.describe("3D Human Anatomy Lab E2E", () => {
     await expect(page.getByTestId("auth-modal-error")).toBeVisible({
       timeout: 15000,
     });
+
+    // Official Google login button is visible with SVG logo and reports missing OAuth keys if unconfigured
+    const googleBtn = page.getByTestId("modal-google-login-btn");
+    await expect(googleBtn).toBeVisible();
+    await expect(googleBtn.locator("svg")).toBeVisible();
+    await googleBtn.click();
+    await expect(page.getByTestId("auth-modal-error")).toContainText(
+      "GOOGLE_CLIENT_ID",
+    );
+
     await page.getByTestId("auth-modal-close").click();
     await expect(page.getByTestId("auth-modal")).toBeHidden();
     expect(errors).toEqual([]);

@@ -102,6 +102,25 @@ export class AuthController {
     return res.redirect(url);
   }
 
+  @Post('auth/google/id-token')
+  @HttpCode(200)
+  async loginWithGoogleIdToken(
+    @Body() body: { credential?: string },
+    @Res() res: Response,
+  ) {
+    const { token, user } = await this.authService.loginWithGoogleIdToken(
+      body?.credential ?? '',
+    );
+    res.cookie('biologiya_session', token, {
+      httpOnly: true,
+      sameSite: 'lax',
+      secure: process.env.NODE_ENV === 'production',
+      maxAge: 7 * 24 * 60 * 60 * 1000,
+      path: '/',
+    });
+    return res.json({ token, user });
+  }
+
   @Get('auth/google/callback')
   async googleCallback(
     @Req() req: Request,

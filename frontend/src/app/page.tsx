@@ -578,6 +578,15 @@ export default function AnatomyLabPage() {
           {/* Phone OTP & Google Auth / Admin Link */}
           {authUser ? (
             <div className="flex items-center gap-1.5">
+              {authUser.picture && (
+                /* eslint-disable-next-line @next/next/no-img-element */
+                <img
+                  src={authUser.picture}
+                  alt={authUser.name}
+                  referrerPolicy="no-referrer"
+                  className="h-7 w-7 rounded-full border border-cyan-400/50 object-cover"
+                />
+              )}
               {!authUser.phoneVerified && (
                 <button
                   type="button"

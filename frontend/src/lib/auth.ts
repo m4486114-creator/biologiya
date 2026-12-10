@@ -1,6 +1,7 @@
 export interface AuthUser {
   id: string;
   email: string;
+  emailVerified?: boolean;
   phone: string;
   phoneVerified: boolean;
   name: string;
