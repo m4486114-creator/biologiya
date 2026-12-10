@@ -1,9 +1,13 @@
+import { getStoredToken } from "@/lib/auth";
 import type { AnatomySystem, Bone, Organ } from "@/types/anatomy";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "";
 
 async function fetchJson<T>(url: string, retries = 1): Promise<T> {
+  const token = getStoredToken();
   const res = await fetch(`${API_BASE}${url}`, {
+    credentials: "include",
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
     cache: "no-store",
   });
   if (!res.ok) {

@@ -349,42 +349,160 @@ test.describe("3D Human Anatomy Lab E2E", () => {
     expect(errors).toEqual([]);
   });
 
-  test("opens +998 phone OTP login modal, rejects foreign country codes, and reports SMS config state", async ({
+  test("enforces Google-only Auth Gate before opening site and hides phone/SMS login", async ({
     page,
   }) => {
     const errors: string[] = [];
     page.on("pageerror", (err) => errors.push(err.message));
 
-    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.setViewportSize({ width: 375, height: 812 });
     await page.goto("/");
 
-    await page.getByTestId("auth-login-btn").click();
-    await expect(page.getByTestId("auth-modal")).toBeVisible();
+    const gate = page.getByTestId("google-auth-gate");
+    await expect(gate).toBeVisible({ timeout: 15000 });
+    await expect(page.locator("canvas")).toHaveCount(0);
+    await expect(page.getByTestId("phone-input")).toHaveCount(0);
+    await expect(page.getByTestId("send-otp-btn")).toHaveCount(0);
 
-    const phoneInput = page.getByTestId("phone-input");
-    await phoneInput.fill("+79991234567");
-    await expect(page.getByTestId("auth-modal-error")).toContainText("+998");
+    // Language switching works on the Auth Gate
+    await page.getByTestId("gate-lang-ru").click();
+    await expect(page.getByTestId("google-gate-login-btn")).toContainText(
+      "Войти через Google",
+    );
+    await page.getByTestId("gate-lang-en").click();
+    await expect(page.getByTestId("google-gate-login-btn")).toContainText(
+      "Sign in with Google",
+    );
+    await page.getByTestId("gate-lang-uz").click();
+    await expect(page.getByTestId("google-gate-login-btn")).toContainText(
+      "Google bilan kirish",
+    );
 
-    await phoneInput.fill("901234567");
-    await expect(phoneInput).toHaveValue("90 123 45 67");
-    await page.getByTestId("send-otp-btn").click();
+    // No horizontal overflow on mobile
+    const overflow = await page.evaluate(
+      () =>
+        document.documentElement.scrollWidth >
+        document.documentElement.clientWidth,
+    );
+    expect(overflow).toBe(false);
 
-    // When ESKIZ_* is not configured, server returns 503 and modal shows explicit error (never fakes SMS)
-    await expect(page.getByTestId("auth-modal-error")).toBeVisible({
-      timeout: 15000,
-    });
-
-    // Official Google login button is visible with SVG logo and reports missing OAuth keys if unconfigured
-    const googleBtn = page.getByTestId("modal-google-login-btn");
-    await expect(googleBtn).toBeVisible();
+    // Official Google SVG logo present & missing config reported cleanly
+    const googleBtn = page.getByTestId("google-gate-login-btn");
     await expect(googleBtn.locator("svg")).toBeVisible();
     await googleBtn.click();
-    await expect(page.getByTestId("auth-modal-error")).toContainText(
+    await expect(page.getByTestId("google-gate-error")).toContainText(
       "GOOGLE_CLIENT_ID",
     );
 
-    await page.getByTestId("auth-modal-close").click();
-    await expect(page.getByTestId("auth-modal")).toBeHidden();
+    // /admin also blocks unauthenticated users
+    await page.goto("/admin");
+    await expect(
+      page.getByText("Administrator kirishi talab qilinadi"),
+    ).toBeVisible({ timeout: 15000 });
+    expect(errors).toEqual([]);
+  });
+
+  test("opens full app after Google login, persists session on reload, and returns to Auth Gate on logout", async ({
+    page,
+  }) => {
+    const errors: string[] = [];
+    page.on("pageerror", (err) => errors.push(err.message));
+
+    let loggedIn = true;
+    await page.route("**/api/auth/me", async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          user: loggedIn
+            ? {
+                id: "u-test-1",
+                email: "student@gmail.com",
+                emailVerified: true,
+                phone: "",
+                phoneVerified: false,
+                name: "Test Student",
+                picture: "",
+                provider: "google",
+                authProviders: ["google"],
+                role: "user",
+                loginCount: 1,
+                lastLoginAt: new Date().toISOString(),
+                createdAt: new Date().toISOString(),
+              }
+            : null,
+        }),
+      });
+    });
+    await page.route("**/api/auth/logout", async (route) => {
+      loggedIn = false;
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({ ok: true }),
+      });
+    });
+    await page.route("**/api/systems", async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify([
+          {
+            slug: "cardiovascular",
+            nameUz: "Yurak-qon tomir tizimi",
+            nameLatin: "Systema cardiovasculare",
+            descriptionUz: "Qon aylanishi tizimi",
+            colorHex: "#ef4444",
+          },
+        ]),
+      });
+    });
+    await page.route("**/api/organs", async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify([
+          {
+            slug: "heart",
+            nameUz: "Yurak",
+            nameLatin: "Cor",
+            systemSlug: "cardiovascular",
+            meshId: "Heart_",
+            modelUrl: "/assets/models/organs/heart.glb",
+            descriptionUz: "Markaziy nasos organi",
+            locationUz: "Ko‘krak qafasi",
+            functionUz: "Qon haydash",
+            internalParts: [],
+          },
+        ]),
+      });
+    });
+    await page.route("**/api/bones", async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify([]),
+      });
+    });
+
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/");
+
+    // Gate stays closed and 3D lab opens
+    await expect(page.getByTestId("google-auth-gate")).toHaveCount(0);
+    await expect(page.locator("canvas")).toBeVisible({ timeout: 25000 });
+    await expect(page.getByTestId("organ-item-heart")).toBeVisible();
+
+    // Reloading preserves session without asking for Google login
+    await page.reload();
+    await expect(page.getByTestId("google-auth-gate")).toHaveCount(0);
+    await expect(page.locator("canvas")).toBeVisible({ timeout: 25000 });
+
+    // Logout returns immediately to Google Auth Gate
+    await page.getByTestId("auth-logout-btn").click();
+    await expect(page.getByTestId("google-auth-gate")).toBeVisible({
+      timeout: 10000,
+    });
     expect(errors).toEqual([]);
   });
 });

@@ -8,7 +8,6 @@ import {
   Layers,
   List,
   Loader2,
-  LogIn,
   LogOut,
   Maximize2,
   Minimize2,
@@ -17,8 +16,8 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { AnatomyCanvas } from "@/components/three/AnatomyCanvas";
-import { AuthModal } from "@/components/ui/AuthModal";
 import { BiologiyaLogo } from "@/components/ui/BiologiyaLogo";
+import { GoogleAuthGate } from "@/components/ui/GoogleAuthGate";
 import { IntroSplash } from "@/components/ui/IntroSplash";
 import { OrganInfoPanel } from "@/components/ui/OrganInfoPanel";
 import { OrganSidebar } from "@/components/ui/OrganSidebar";
@@ -133,12 +132,12 @@ export default function AnatomyLabPage() {
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [lang, setLang] = useState<Lang>("uz");
   const [authUser, setAuthUser] = useState<AuthUser | null>(null);
+  const [authLoading, setAuthLoading] = useState(true);
   const [googleConfigured, setGoogleConfigured] = useState(false);
-  const [smsConfigured, setSmsConfigured] = useState(false);
-  const [authModalOpen, setAuthModalOpen] = useState(false);
   const [authNotice, setAuthNotice] = useState<string | null>(null);
 
   useEffect(() => {
+    let active = true;
     queueMicrotask(() => {
       if (typeof window !== "undefined") {
         const saved = window.localStorage.getItem("biologiya_lang");
@@ -147,14 +146,23 @@ export default function AnatomyLabPage() {
         if (initialLang !== "uz") setLang(initialLang);
         if (window.location.search.includes("auth_error=not_configured")) {
           setAuthNotice(UI_TEXT[initialLang].oauthNotConfigured);
+        } else if (window.location.search.includes("auth_error=oauth_failed")) {
+          setAuthNotice("Google autentifikatsiyasida xatolik yuz berdi. Qayta urinib ko‘ring.");
         }
       }
     });
-    fetchCurrentUser().then((u) => setAuthUser(u));
-    fetchAuthStatus().then((s) => {
-      setGoogleConfigured(s.googleConfigured);
-      setSmsConfigured(s.smsConfigured);
-    });
+    Promise.all([fetchCurrentUser(), fetchAuthStatus()])
+      .then(([u, s]) => {
+        if (!active) return;
+        setAuthUser(u);
+        setGoogleConfigured(s.googleConfigured);
+      })
+      .finally(() => {
+        if (active) setAuthLoading(false);
+      });
+    return () => {
+      active = false;
+    };
   }, []);
 
   const changeLang = useCallback((next: Lang) => {
@@ -208,7 +216,11 @@ export default function AnatomyLabPage() {
   }, []);
 
   useEffect(() => {
+    if (!authUser) return;
     let active = true;
+    queueMicrotask(() => {
+      if (active) setLoading(true);
+    });
     Promise.all([fetchSystems(), fetchOrgans(), fetchBones()])
       .then(([sysData, orgData, boneData]) => {
         if (!active) return;
@@ -231,7 +243,7 @@ export default function AnatomyLabPage() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [authUser]);
 
   const filteredOrgans = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -482,6 +494,31 @@ export default function AnatomyLabPage() {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [selectedOrgan, selectedBone, leftOpen, rightOpen, handleBackToBody]);
 
+  if (authLoading) {
+    return (
+      <div
+        data-testid="auth-loading-gate"
+        className="flex min-h-[100dvh] w-full flex-col items-center justify-center gap-3 bg-[#040914] text-cyan-200"
+      >
+        <BiologiyaLogo size={44} animated />
+        <span className="text-xs font-medium tracking-wider text-slate-400">
+          BIOLOGIYA · Tekshirilmoqda...
+        </span>
+      </div>
+    );
+  }
+
+  if (!authUser) {
+    return (
+      <GoogleAuthGate
+        lang={lang}
+        onChangeLang={changeLang}
+        googleConfigured={googleConfigured}
+        initialError={authNotice}
+      />
+    );
+  }
+
   return (
     <div
       style={{ height: "100dvh", width: "100vw" }}
@@ -575,65 +612,41 @@ export default function AnatomyLabPage() {
             ))}
           </div>
 
-          {/* Phone OTP & Google Auth / Admin Link */}
-          {authUser ? (
-            <div className="flex items-center gap-1.5">
-              {authUser.picture && (
-                /* eslint-disable-next-line @next/next/no-img-element */
-                <img
-                  src={authUser.picture}
-                  alt={authUser.name}
-                  referrerPolicy="no-referrer"
-                  className="h-7 w-7 rounded-full border border-cyan-400/50 object-cover"
-                />
-              )}
-              {!authUser.phoneVerified && (
-                <button
-                  type="button"
-                  data-testid="auth-link-phone-btn"
-                  onClick={() => setAuthModalOpen(true)}
-                  className="hidden min-h-[34px] items-center gap-1 rounded-lg bg-cyan-500/15 px-2.5 py-1 text-[11px] font-semibold text-cyan-200 ring-1 ring-cyan-400/40 hover:bg-cyan-500/25 md:inline-flex"
-                >
-                  +998
-                </button>
-              )}
-              {authUser.role === "admin" && (
-                <Link
-                  href="/admin"
-                  data-testid="nav-admin-link"
-                  className="inline-flex min-h-[34px] items-center gap-1 rounded-lg bg-amber-500/15 px-2.5 py-1 text-[11px] font-semibold text-amber-200 ring-1 ring-amber-400/40 hover:bg-amber-500/25"
-                >
-                  <ShieldCheck className="h-3.5 w-3.5" />
-                  <span className="hidden sm:inline">{UI_TEXT[lang].adminPanel}</span>
-                </Link>
-              )}
-              <button
-                type="button"
-                data-testid="auth-logout-btn"
-                onClick={async () => {
-                  await logoutUser();
-                  setAuthUser(null);
-                }}
-                title={`${authUser.name} (${authUser.email || authUser.phone})`}
-                className="inline-flex min-h-[34px] items-center gap-1 rounded-lg bg-slate-900 px-2.5 py-1 text-[11px] font-medium text-slate-200 ring-1 ring-slate-700 hover:text-white"
+          {/* Google Auth / Admin Link */}
+          <div className="flex items-center gap-1.5">
+            {authUser.picture && (
+              /* eslint-disable-next-line @next/next/no-img-element */
+              <img
+                src={authUser.picture}
+                alt={authUser.name}
+                referrerPolicy="no-referrer"
+                className="h-7 w-7 rounded-full border border-cyan-400/50 object-cover"
+              />
+            )}
+            {authUser.role === "admin" && (
+              <Link
+                href="/admin"
+                data-testid="nav-admin-link"
+                className="inline-flex min-h-[34px] items-center gap-1 rounded-lg bg-amber-500/15 px-2.5 py-1 text-[11px] font-semibold text-amber-200 ring-1 ring-amber-400/40 hover:bg-amber-500/25"
               >
-                <LogOut className="h-3.5 w-3.5 text-rose-400" />
-                <span className="hidden xl:inline">{UI_TEXT[lang].logout}</span>
-              </button>
-            </div>
-          ) : (
+                <ShieldCheck className="h-3.5 w-3.5" />
+                <span className="hidden sm:inline">{UI_TEXT[lang].adminPanel}</span>
+              </Link>
+            )}
             <button
               type="button"
-              data-testid="auth-login-btn"
-              onClick={() => setAuthModalOpen(true)}
-              className="inline-flex min-h-[34px] items-center gap-1 rounded-lg bg-cyan-500/15 px-2.5 py-1 text-[11px] font-semibold text-cyan-200 ring-1 ring-cyan-400/40 transition hover:bg-cyan-500/25"
+              data-testid="auth-logout-btn"
+              onClick={async () => {
+                await logoutUser();
+                setAuthUser(null);
+              }}
+              title={`${authUser.name} (${authUser.email})`}
+              className="inline-flex min-h-[34px] items-center gap-1 rounded-lg bg-slate-900 px-2.5 py-1 text-[11px] font-medium text-slate-200 ring-1 ring-slate-700 hover:text-white"
             >
-              <LogIn className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">
-                {lang === "ru" ? "Войти" : lang === "en" ? "Sign in" : "Kirish"}
-              </span>
+              <LogOut className="h-3.5 w-3.5 text-rose-400" />
+              <span className="hidden xl:inline">{UI_TEXT[lang].logout}</span>
             </button>
-          )}
+          </div>
 
           <button
             type="button"
@@ -1105,15 +1118,6 @@ export default function AnatomyLabPage() {
           onClose={() => setRightOpen(false)}
         />
       </div>
-      <AuthModal
-        isOpen={authModalOpen}
-        onClose={() => setAuthModalOpen(false)}
-        lang={lang}
-        googleConfigured={googleConfigured}
-        smsConfigured={smsConfigured}
-        currentUser={authUser}
-        onAuthenticated={(u) => setAuthUser(u)}
-      />
       {authNotice && (
         <div className="fixed bottom-4 right-4 z-50 flex max-w-sm items-center gap-2 rounded-xl border border-amber-400/40 bg-[#081224]/95 px-3.5 py-2.5 text-xs text-amber-200 shadow-2xl">
           <span>{authNotice}</span>

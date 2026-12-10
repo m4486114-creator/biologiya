@@ -44,46 +44,7 @@ export class AuthController {
   getStatus() {
     return {
       googleConfigured: this.authService.isGoogleConfigured(),
-      smsConfigured: this.authService.isSmsConfigured(),
     };
-  }
-
-  @Post('auth/phone/send-otp')
-  @HttpCode(200)
-  sendPhoneOtp(@Body() body: { phone?: string }, @Req() req: Request) {
-    return this.authService.sendPhoneOtp(
-      body?.phone ?? '',
-      this.getClientIp(req),
-    );
-  }
-
-  @Post('auth/phone/verify-otp')
-  @HttpCode(200)
-  async verifyPhoneOtp(
-    @Body() body: { phone?: string; code?: string },
-    @Req() req: Request,
-    @Res() res: Response,
-  ) {
-    const existingToken = extractTokenFromRequest(req);
-    const existingPayload = existingToken
-      ? this.authService.verifySessionToken(existingToken)
-      : null;
-
-    const { token, user } = await this.authService.verifyPhoneOtp(
-      body?.phone ?? '',
-      body?.code ?? '',
-      existingPayload?.sub,
-    );
-
-    res.cookie('biologiya_session', token, {
-      httpOnly: true,
-      sameSite: 'lax',
-      secure: process.env.NODE_ENV === 'production',
-      maxAge: 7 * 24 * 60 * 60 * 1000,
-      path: '/',
-    });
-
-    return res.json({ token, user });
   }
 
   @Get('auth/google')

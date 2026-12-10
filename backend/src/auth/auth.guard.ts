@@ -30,6 +30,25 @@ export function extractTokenFromRequest(req: Request): string | null {
 }
 
 @Injectable()
+export class SessionGuard implements CanActivate {
+  constructor(private readonly authService: AuthService) {}
+
+  canActivate(context: ExecutionContext): boolean {
+    const req = context.switchToHttp().getRequest<AuthenticatedRequest>();
+    const token = extractTokenFromRequest(req);
+    if (!token) {
+      throw new UnauthorizedException('Authentication required.');
+    }
+    const payload = this.authService.verifySessionToken(token);
+    if (!payload) {
+      throw new UnauthorizedException('Invalid or expired session.');
+    }
+    req.sessionUser = payload;
+    return true;
+  }
+}
+
+@Injectable()
 export class AdminGuard implements CanActivate {
   constructor(private readonly authService: AuthService) {}
 
@@ -50,3 +69,4 @@ export class AdminGuard implements CanActivate {
     return true;
   }
 }
+
