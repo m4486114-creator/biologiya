@@ -807,7 +807,23 @@ export function BodyScene({
     }
   };
 
+  useEffect(() => {
+    return () => {
+      sceneClone.traverse((child) => {
+        if ((child as THREE.Mesh).isMesh) {
+          const mat = (child as THREE.Mesh).material;
+          if (Array.isArray(mat)) {
+            mat.forEach((m) => m.dispose());
+          } else if (mat) {
+            mat.dispose();
+          }
+        }
+      });
+    };
+  }, [sceneClone]);
+
   const handlePointerMove = (e: ThreeEvent<PointerEvent>) => {
+    if (e.pointerType === "touch") return;
     const organ = resolveOrganFromObject(e.object, organsByMeshId);
     if (organ) {
       e.stopPropagation();

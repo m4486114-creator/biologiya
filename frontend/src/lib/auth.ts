@@ -11,18 +11,26 @@ export interface AuthUser {
   role: "user" | "admin";
   loginCount: number;
   lastLoginAt: string;
+  lastActiveAt?: string;
+  isActive?: boolean;
   createdAt: string;
 }
 
 export interface AdminStats {
   totalUsers: number;
   registeredToday: number;
+  loggedInToday?: number;
   registeredLast7Days: number;
+  loggedInLast7Days?: number;
   registeredLast30Days: number;
+  loggedInLast30Days?: number;
   googleUsersCount: number;
   phoneUsersCount: number;
   verifiedPhonesCount: number;
   activeLast7Days: number;
+  activeNowCount?: number;
+  anonymousVisitsTotal?: number;
+  anonymousVisitsToday?: number;
   dailyChart: { date: string; count: number }[];
   weeklyChart: { week: string; count: number }[];
   users: AuthUser[];

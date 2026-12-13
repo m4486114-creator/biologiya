@@ -36,6 +36,8 @@ export interface SafeUser {
   role: 'user' | 'admin';
   loginCount: number;
   lastLoginAt: string;
+  lastActiveAt: string;
+  isActive: boolean;
   createdAt: string;
 }
 
@@ -592,8 +594,27 @@ export class AuthService {
     }
   }
 
+  private readonly anonymousVisitsByDate = new Map<string, number>();
+  private anonymousVisitsTotal = 0;
+
+  recordAnonymousVisit(): { ok: true } {
+    const key = new Date().toISOString().slice(0, 10);
+    this.anonymousVisitsTotal += 1;
+    this.anonymousVisitsByDate.set(
+      key,
+      (this.anonymousVisitsByDate.get(key) ?? 0) + 1,
+    );
+    return { ok: true };
+  }
+
   async findSafeUserById(id: string): Promise<SafeUser | null> {
-    const doc = await this.userModel.findById(id).lean();
+    const doc = await this.userModel
+      .findByIdAndUpdate(
+        id,
+        { $set: { lastActiveAt: new Date() } },
+        { new: true },
+      )
+      .lean();
     if (!doc) return null;
     return this.toSafeUser(doc);
   }
@@ -604,10 +625,12 @@ export class AuthService {
     startToday.setHours(0, 0, 0, 0);
     const d7 = new Date(now.getTime() - 7 * 86400_000);
     const d30 = new Date(now.getTime() - 30 * 86400_000);
+    const activeCutoff = new Date(now.getTime() - 15 * 60_000);
+    const todayKey = now.toISOString().slice(0, 10);
 
     const allUsers = await this.userModel
       .find()
-      .sort({ createdAt: -1 })
+      .sort({ lastLoginAt: -1, createdAt: -1 })
       .lean();
 
     const safeUsers = allUsers.map((u) => this.toSafeUser(u));
@@ -615,11 +638,20 @@ export class AuthService {
     const registeredToday = allUsers.filter(
       (u) => u.createdAt && new Date(u.createdAt) >= startToday,
     ).length;
+    const loggedInToday = allUsers.filter(
+      (u) => u.lastLoginAt && new Date(u.lastLoginAt) >= startToday,
+    ).length;
     const registeredLast7Days = allUsers.filter(
       (u) => u.createdAt && new Date(u.createdAt) >= d7,
     ).length;
+    const loggedInLast7Days = allUsers.filter(
+      (u) => u.lastLoginAt && new Date(u.lastLoginAt) >= d7,
+    ).length;
     const registeredLast30Days = allUsers.filter(
       (u) => u.createdAt && new Date(u.createdAt) >= d30,
+    ).length;
+    const loggedInLast30Days = allUsers.filter(
+      (u) => u.lastLoginAt && new Date(u.lastLoginAt) >= d30,
     ).length;
     const googleUsersCount = allUsers.filter(
       (u) =>
@@ -638,6 +670,10 @@ export class AuthService {
     const activeLast7Days = allUsers.filter(
       (u) => u.lastLoginAt && new Date(u.lastLoginAt) >= d7,
     ).length;
+    const activeNowCount = allUsers.filter((u) => {
+      const act = u.lastActiveAt ?? u.lastLoginAt;
+      return act && new Date(act) >= activeCutoff;
+    }).length;
 
     const dailyChart: { date: string; count: number }[] = [];
     for (let i = 6; i >= 0; i--) {
@@ -645,8 +681,10 @@ export class AuthService {
       const key = day.toISOString().slice(0, 10);
       const count = allUsers.filter(
         (u) =>
-          u.createdAt &&
-          new Date(u.createdAt).toISOString().slice(0, 10) === key,
+          (u.lastLoginAt &&
+            new Date(u.lastLoginAt).toISOString().slice(0, 10) === key) ||
+          (u.createdAt &&
+            new Date(u.createdAt).toISOString().slice(0, 10) === key),
       ).length;
       dailyChart.push({ date: key, count });
     }
@@ -669,12 +707,18 @@ export class AuthService {
     return {
       totalUsers,
       registeredToday,
+      loggedInToday,
       registeredLast7Days,
+      loggedInLast7Days,
       registeredLast30Days,
+      loggedInLast30Days,
       googleUsersCount,
       phoneUsersCount,
       verifiedPhonesCount,
       activeLast7Days,
+      activeNowCount,
+      anonymousVisitsTotal: this.anonymousVisitsTotal,
+      anonymousVisitsToday: this.anonymousVisitsByDate.get(todayKey) ?? 0,
       dailyChart,
       weeklyChart,
       users: safeUsers,
@@ -694,8 +738,13 @@ export class AuthService {
     role?: 'user' | 'admin';
     loginCount?: number;
     lastLoginAt?: Date;
+    lastActiveAt?: Date;
     createdAt?: Date;
   }): SafeUser {
+    const lastLogin = doc.lastLoginAt ?? new Date();
+    const lastActive = doc.lastActiveAt ?? lastLogin;
+    const isActive =
+      Date.now() - new Date(lastActive).getTime() <= 15 * 60_000;
     return {
       id: String(doc._id),
       email: doc.email ?? '',
@@ -711,7 +760,9 @@ export class AuthService {
           : [doc.provider ?? 'google'],
       role: doc.role ?? 'user',
       loginCount: doc.loginCount ?? 1,
-      lastLoginAt: (doc.lastLoginAt ?? new Date()).toISOString(),
+      lastLoginAt: new Date(lastLogin).toISOString(),
+      lastActiveAt: new Date(lastActive).toISOString(),
+      isActive,
       createdAt: (doc.createdAt ?? new Date()).toISOString(),
     };
   }

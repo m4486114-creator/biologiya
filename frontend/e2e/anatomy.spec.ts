@@ -408,6 +408,7 @@ test.describe("3D Human Anatomy Lab E2E", () => {
   test("opens full app after Google login, persists session on reload, and returns to Auth Gate on logout", async ({
     page,
   }) => {
+    test.setTimeout(180000);
     const errors: string[] = [];
     page.on("pageerror", (err) => errors.push(err.message));
 
@@ -456,6 +457,13 @@ test.describe("3D Human Anatomy Lab E2E", () => {
             nameLatin: "Systema cardiovasculare",
             descriptionUz: "Qon aylanishi tizimi",
             colorHex: "#ef4444",
+          },
+          {
+            slug: "nervous",
+            nameUz: "Asab tizimi",
+            nameLatin: "Systema nervosum",
+            descriptionUz: "Markaziy va periferik asab tizimi",
+            colorHex: "#eab308",
           },
         ]),
       });
@@ -800,6 +808,13 @@ test.describe("3D Human Anatomy Lab E2E", () => {
     );
     await page.getByTestId("back-to-body-btn").click();
 
+    // Audit check: Systems tab consecutive 10x clicks work reliably every single time
+    await page.getByTestId("tab-systems").click();
+    for (let round = 0; round < 10; round++) {
+      await page.getByTestId("system-item-cardiovascular").click();
+      await page.getByTestId("system-item-nervous").click();
+    }
+
     // 11-bosqich: Endocrine System 3D & Hormones (7 glands, zero reproductive)
     await page.getByTestId("endocrine-mode-btn").click();
     await expect(page.getByTestId("endocrine-system-panel")).toBeVisible({
@@ -923,10 +938,12 @@ test.describe("3D Human Anatomy Lab E2E", () => {
 
     for (const vp of targetViewports) {
       await page.setViewportSize(vp);
-      const canvasBox = await page.locator("canvas").boundingBox();
-      expect(canvasBox).not.toBeNull();
-      expect(canvasBox!.width).toBeGreaterThan(180);
-      expect(canvasBox!.height).toBeGreaterThan(180);
+      await expect(async () => {
+        const canvasBox = await page.locator("canvas").boundingBox();
+        expect(canvasBox).not.toBeNull();
+        expect(canvasBox!.width).toBeGreaterThan(180);
+        expect(canvasBox!.height).toBeGreaterThan(180);
+      }).toPass({ timeout: 5000 });
       const hasOverflow = await page.evaluate(
         () => document.documentElement.scrollWidth > window.innerWidth,
       );

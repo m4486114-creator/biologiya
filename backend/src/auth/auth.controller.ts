@@ -132,6 +132,12 @@ export class AuthController {
     return res.json({ ok: true });
   }
 
+  @Post('analytics/visit')
+  @HttpCode(200)
+  recordAnonymousVisit() {
+    return this.authService.recordAnonymousVisit();
+  }
+
   @UseGuards(AdminGuard)
   @Get('admin/stats')
   getAdminStats() {

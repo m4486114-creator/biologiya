@@ -219,6 +219,9 @@ export default function AnatomyLabPage() {
         if (!active) return;
         setAuthUser(u);
         setGoogleConfigured(s.googleConfigured);
+        if (!u) {
+          fetch("/api/analytics/visit", { method: "POST" }).catch(() => {});
+        }
       })
       .finally(() => {
         if (active) setAuthLoading(false);
@@ -464,7 +467,7 @@ export default function AnatomyLabPage() {
       setIsolateRegionPart(false);
       setRegionLayers({
         bones: true,
-        sensory: true,
+        sensory: region.slug !== "head",
         teeth: true,
         brain: true,
         muscles: true,
@@ -548,7 +551,19 @@ export default function AnatomyLabPage() {
     setSelectedOrgan(null);
     setSelectedBone(null);
     setSelectedMuscle(null);
+    setSelectedNervous(null);
+    setSelectedVessel(null);
     setIsolateMuscle(false);
+    setSelectedRegion(null);
+    setSelectedRegionPart(null);
+    setIsolateRegionPart(false);
+    setSelectedPart(null);
+    setSkinCrossSectionMode(false);
+    setSelectedSkinPart(null);
+    setEndocrineMode(false);
+    setSelectedEndocrineGland(null);
+    setResetTick((t) => t + 1);
+
     if (sys.slug === "skeletal") {
       setLayers({
         skin: false,
@@ -589,6 +604,34 @@ export default function AnatomyLabPage() {
         lymph: true,
         organs: true,
       });
+    } else if (sys.slug === "cardiovascular") {
+      setLayers({
+        skin: false,
+        muscles: false,
+        skeleton: true,
+        vessels: true,
+        nerves: false,
+        lymph: false,
+        organs: true,
+      });
+    } else if (
+      sys.slug === "respiratory" ||
+      sys.slug === "digestive" ||
+      sys.slug === "urinary"
+    ) {
+      setLayers({
+        skin: false,
+        muscles: false,
+        skeleton: true,
+        vessels: false,
+        nerves: false,
+        lymph: false,
+        organs: true,
+      });
+    } else if (sys.slug === "endocrine") {
+      setEndocrineMode(true);
+    } else if (sys.slug === "integumentary") {
+      setSkinCrossSectionMode(true);
     } else {
       setLayers({
         skin: true,

@@ -41,6 +41,9 @@ export class User {
   @Prop({ default: () => new Date() })
   lastLoginAt!: Date;
 
+  @Prop({ default: () => new Date() })
+  lastActiveAt!: Date;
+
   @Prop({ default: 1 })
   loginCount!: number;
 

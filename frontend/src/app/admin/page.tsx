@@ -1,14 +1,14 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
   Activity,
   ArrowLeft,
   Calendar,
-  CheckCircle2,
+  Eye,
   LogIn,
-  Phone,
+  Search,
   ShieldAlert,
   ShieldCheck,
   Users,
@@ -26,6 +26,10 @@ export default function AdminDashboardPage() {
   const [stats, setStats] = useState<AdminStats | null>(null);
   const [statusCode, setStatusCode] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [sortBy, setSortBy] = useState<
+    "lastLoginAt" | "lastActiveAt" | "createdAt" | "loginCount"
+  >("lastLoginAt");
 
   useEffect(() => {
     let active = true;
@@ -43,6 +47,33 @@ export default function AdminDashboardPage() {
       active = false;
     };
   }, []);
+
+  const filteredUsers = useMemo(() => {
+    if (!stats) return [];
+    const q = searchQuery.trim().toLowerCase();
+    const list = stats.users.filter((u) => {
+      if (!q) return true;
+      return (
+        u.name.toLowerCase().includes(q) || u.email.toLowerCase().includes(q)
+      );
+    });
+    return [...list].sort((a, b) => {
+      if (sortBy === "loginCount") return b.loginCount - a.loginCount;
+      const va =
+        sortBy === "lastActiveAt"
+          ? (a.lastActiveAt ?? a.lastLoginAt)
+          : sortBy === "createdAt"
+            ? a.createdAt
+            : a.lastLoginAt;
+      const vb =
+        sortBy === "lastActiveAt"
+          ? (b.lastActiveAt ?? b.lastLoginAt)
+          : sortBy === "createdAt"
+            ? b.createdAt
+            : b.lastLoginAt;
+      return new Date(vb).getTime() - new Date(va).getTime();
+    });
+  }, [stats, searchQuery, sortBy]);
 
   if (loading) {
     return (
@@ -124,13 +155,13 @@ export default function AdminDashboardPage() {
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-8">
           {[
             { label: "Jami foydalanuvchilar", value: stats.totalUsers, icon: Users },
-            { label: "Bugun qo‘shilgan", value: stats.registeredToday, icon: Calendar },
-            { label: "Oxirgi 7 kun", value: stats.registeredLast7Days, icon: Activity },
-            { label: "Oxirgi 30 kun", value: stats.registeredLast30Days, icon: Activity },
+            { label: "Bugun kirgan", value: stats.loggedInToday ?? stats.registeredToday, icon: Calendar },
+            { label: "Oxirgi 7 kun", value: stats.loggedInLast7Days ?? stats.registeredLast7Days, icon: Activity },
+            { label: "Oxirgi 30 kun", value: stats.loggedInLast30Days ?? stats.registeredLast30Days, icon: Activity },
+            { label: "Hozir faol", value: stats.activeNowCount ?? 0, icon: Users },
             { label: "Google orqali", value: stats.googleUsersCount, icon: ShieldCheck },
-            { label: "Telefon orqali", value: stats.phoneUsersCount, icon: Phone },
-            { label: "Tasdiqlangan (+998)", value: stats.verifiedPhonesCount, icon: CheckCircle2 },
             { label: "Faol (7 kun)", value: stats.activeLast7Days, icon: Users },
+            { label: "Anonim tashriflar", value: stats.anonymousVisitsTotal ?? 0, icon: Eye },
           ].map((kpi) => {
             const Icon = kpi.icon;
             return (
@@ -207,69 +238,120 @@ export default function AdminDashboardPage() {
 
         {/* Users Table (safe fields only — no tokens/secrets) */}
         <div className="overflow-hidden rounded-2xl border border-cyan-500/20 bg-[#081224]">
-          <div className="border-b border-cyan-500/15 px-4 py-3 text-sm font-semibold text-white">
-            Foydalanuvchilar ro‘yxati ({stats.users.length})
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-cyan-500/15 px-4 py-3">
+            <span className="text-sm font-semibold text-white">
+              Google foydalanuvchilari ({filteredUsers.length})
+            </span>
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="relative">
+                <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+                <input
+                  type="text"
+                  data-testid="admin-search-input"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Ism yoki email qidirish..."
+                  className="rounded-lg border border-slate-700 bg-slate-900 py-1.5 pl-8 pr-3 text-xs text-slate-100 placeholder:text-slate-500 focus:border-cyan-400 focus:outline-none"
+                />
+              </div>
+              <select
+                aria-label="Saralash"
+                data-testid="admin-sort-select"
+                value={sortBy}
+                onChange={(e) =>
+                  setSortBy(
+                    e.target.value as
+                      | "lastLoginAt"
+                      | "lastActiveAt"
+                      | "createdAt"
+                      | "loginCount",
+                  )
+                }
+                className="rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs text-slate-200 focus:border-cyan-400 focus:outline-none"
+              >
+                <option value="lastLoginAt">Saralash: Oxirgi kirgan</option>
+                <option value="lastActiveAt">Saralash: Oxirgi faollik</option>
+                <option value="createdAt">Saralash: Ro‘yxatdan o‘tgan</option>
+                <option value="loginCount">Saralash: Kirishlar soni</option>
+              </select>
+            </div>
           </div>
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead className="bg-slate-900/70 text-[11px] uppercase text-slate-400">
                 <tr>
-                  <th className="px-4 py-2.5">Ism</th>
+                  <th className="px-4 py-2.5">Foydalanuvchi</th>
                   <th className="px-4 py-2.5">Email</th>
-                  <th className="px-4 py-2.5">Telefon</th>
-                  <th className="px-4 py-2.5">Usul</th>
                   <th className="px-4 py-2.5">Rol</th>
                   <th className="px-4 py-2.5">Kirishlar</th>
                   <th className="px-4 py-2.5">Ro‘yxatdan o‘tgan</th>
+                  <th className="px-4 py-2.5">Oxirgi kirgan</th>
                   <th className="px-4 py-2.5">Oxirgi faollik</th>
+                  <th className="px-4 py-2.5">Holat</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-800/70">
-                {stats.users.map((u) => (
-                  <tr key={u.id} className="hover:bg-slate-900/40">
-                    <td className="px-4 py-2.5 font-medium text-white">
-                      {u.name}
-                    </td>
-                    <td className="px-4 py-2.5 text-slate-300">
-                      {u.email || "—"}
-                    </td>
-                    <td className="px-4 py-2.5 text-slate-300">
-                      {u.phone ? (
-                        <span className="inline-flex items-center gap-1">
-                          {u.phone}
-                          {u.phoneVerified && (
-                            <CheckCircle2 className="h-3 w-3 text-emerald-400" />
+                {filteredUsers.map((u) => {
+                  const lastActive = u.lastActiveAt ?? u.lastLoginAt;
+                  return (
+                    <tr key={u.id} className="hover:bg-slate-900/40">
+                      <td className="px-4 py-2.5 font-medium text-white">
+                        <div className="flex items-center gap-2">
+                          {u.picture ? (
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img
+                              src={u.picture}
+                              alt={u.name}
+                              className="h-6 w-6 rounded-full object-cover ring-1 ring-cyan-400/40"
+                            />
+                          ) : (
+                            <span className="flex h-6 w-6 items-center justify-center rounded-full bg-cyan-500/20 text-[10px] font-bold text-cyan-200">
+                              {u.name.slice(0, 1).toUpperCase()}
+                            </span>
                           )}
+                          <span>{u.name}</span>
+                        </div>
+                      </td>
+                      <td className="px-4 py-2.5 text-slate-300">
+                        {u.email || "—"}
+                      </td>
+                      <td className="px-4 py-2.5">
+                        <span
+                          className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                            u.role === "admin"
+                              ? "bg-amber-500/20 text-amber-300"
+                              : "bg-cyan-500/15 text-cyan-300"
+                          }`}
+                        >
+                          {u.role}
                         </span>
-                      ) : (
-                        "—"
-                      )}
-                    </td>
-                    <td className="px-4 py-2.5 text-slate-300">
-                      {(u.authProviders ?? [u.provider]).join(", ")}
-                    </td>
-                    <td className="px-4 py-2.5">
-                      <span
-                        className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
-                          u.role === "admin"
-                            ? "bg-amber-500/20 text-amber-300"
-                            : "bg-cyan-500/15 text-cyan-300"
-                        }`}
-                      >
-                        {u.role}
-                      </span>
-                    </td>
-                    <td className="px-4 py-2.5 text-slate-300">
-                      {u.loginCount}
-                    </td>
-                    <td className="px-4 py-2.5 text-slate-400">
-                      {u.createdAt.slice(0, 10)}
-                    </td>
-                    <td className="px-4 py-2.5 text-slate-400">
-                      {u.lastLoginAt.slice(0, 10)}
-                    </td>
-                  </tr>
-                ))}
+                      </td>
+                      <td className="px-4 py-2.5 text-slate-300">
+                        {u.loginCount}
+                      </td>
+                      <td className="px-4 py-2.5 text-slate-400">
+                        {u.createdAt.slice(0, 16).replace("T", " ")}
+                      </td>
+                      <td className="px-4 py-2.5 text-slate-400">
+                        {u.lastLoginAt.slice(0, 16).replace("T", " ")}
+                      </td>
+                      <td className="px-4 py-2.5 text-slate-400">
+                        {lastActive.slice(0, 16).replace("T", " ")}
+                      </td>
+                      <td className="px-4 py-2.5">
+                        <span
+                          className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                            u.isActive
+                              ? "bg-emerald-500/20 text-emerald-300"
+                              : "bg-slate-800 text-slate-400"
+                          }`}
+                        >
+                          {u.isActive ? "Faol" : "Faol emas"}
+                        </span>
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
