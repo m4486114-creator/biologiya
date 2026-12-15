@@ -51,6 +51,10 @@ import {
 } from "@/data/endocrine";
 import type { SkinThicknessPreset } from "@/components/three/FocusedSkinScene";
 import type {
+  HeadAnimMode,
+  HeadViewMode,
+} from "@/components/three/FocusedRegionScene";
+import type {
   BrainSubModel,
   BrainViewMode,
   DigestiveSubModel,
@@ -127,6 +131,12 @@ interface OrganInfoPanelProps {
   endocrineMode?: boolean;
   selectedEndocrineGland?: EndocrineGlandInfo | null;
   onSelectEndocrineGland?: (gland: EndocrineGlandInfo | null) => void;
+  headViewMode?: HeadViewMode;
+  onChangeHeadViewMode?: (mode: HeadViewMode) => void;
+  headAnimMode?: HeadAnimMode;
+  onChangeHeadAnimMode?: (mode: HeadAnimMode) => void;
+  headAnimSpeed?: number;
+  onChangeHeadAnimSpeed?: (speed: number) => void;
   isOpen: boolean;
   onClose: () => void;
 }
@@ -193,6 +203,12 @@ export function OrganInfoPanel({
   endocrineMode = false,
   selectedEndocrineGland = null,
   onSelectEndocrineGland,
+  headViewMode = "skull",
+  onChangeHeadViewMode,
+  headAnimMode = "auto",
+  onChangeHeadAnimMode,
+  headAnimSpeed = 1,
+  onChangeHeadAnimSpeed,
   isOpen,
   onClose,
 }: OrganInfoPanelProps) {
@@ -674,6 +690,125 @@ export function OrganInfoPanel({
               </p>
             </div>
 
+            {region.slug === "head" && (
+              <>
+                <div className="space-y-2 rounded-xl border border-amber-500/20 bg-slate-900/60 p-3">
+                  <span className="block font-semibold text-amber-200">
+                    Kalla ko‘rish rejimlari (12)
+                  </span>
+                  <div className="grid grid-cols-2 gap-1.5">
+                    {(
+                      [
+                        ["external", "1. Tashqi inson boshi"],
+                        ["skull", "2. Bosh suyagi"],
+                        ["face", "3. Yuz suyaklari"],
+                        ["brain", "4. Miya"],
+                        ["eye", "5. Ko‘z anatomiyasi"],
+                        ["nose", "6. Burun bo‘shlig‘i"],
+                        ["mouth", "7. Og‘iz bo‘shlig‘i"],
+                        ["teeth_jaw", "8. Tishlar va jag‘"],
+                        ["ear", "9. Quloq anatomiyasi"],
+                        ["muscles", "10. Bosh mushaklari"],
+                        ["nerves", "11. Bosh nervlari"],
+                        ["vessels", "12. Qon tomirlari"],
+                      ] as const
+                    ).map(([mode, label]) => {
+                      const active = headViewMode === mode;
+                      return (
+                        <button
+                          key={mode}
+                          type="button"
+                          data-testid={`head-mode-${mode}`}
+                          onClick={() => onChangeHeadViewMode?.(mode)}
+                          className={`rounded-lg px-2 py-1.5 text-left text-[11px] font-medium transition ${
+                            active
+                              ? "bg-amber-500/25 text-amber-100 ring-1 ring-amber-400/50"
+                              : "bg-slate-800/70 text-slate-300 hover:text-white"
+                          }`}
+                        >
+                          {label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div className="space-y-2 rounded-xl border border-cyan-500/20 bg-slate-900/60 p-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-semibold text-cyan-200">
+                      Kalla animatsiyasi
+                    </span>
+                    <div className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        data-testid="head-anim-toggle"
+                        onClick={onToggleAnimation}
+                        className="rounded-md bg-cyan-500/20 px-2 py-0.5 text-[10px] font-semibold text-cyan-200 ring-1 ring-cyan-400/40"
+                      >
+                        {isAnimationPlaying ? "Pauza" : "Boshlash"}
+                      </button>
+                      <button
+                        type="button"
+                        data-testid="head-anim-reset"
+                        onClick={() => {
+                          onChangeHeadAnimMode?.("auto");
+                          onChangeHeadAnimSpeed?.(1);
+                          onReplayAnimation();
+                        }}
+                        className="rounded-md bg-slate-800 px-2 py-0.5 text-[10px] text-slate-300 hover:text-white"
+                      >
+                        Reset
+                      </button>
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap gap-1">
+                    {(
+                      [
+                        ["auto", "Avto"],
+                        ["blink", "Ko‘z yumish"],
+                        ["gaze", "Ko‘z harakati"],
+                        ["mouth", "Og‘iz va lab"],
+                        ["head_turn", "Bosh burish"],
+                        ["jaw", "Jag‘ harakati"],
+                      ] as const
+                    ).map(([anim, label]) => (
+                      <button
+                        key={anim}
+                        type="button"
+                        data-testid={`head-anim-${anim}`}
+                        onClick={() => onChangeHeadAnimMode?.(anim)}
+                        className={`rounded-md px-2 py-1 text-[10px] font-medium transition ${
+                          headAnimMode === anim
+                            ? "bg-cyan-500/25 text-cyan-100 ring-1 ring-cyan-400/50"
+                            : "bg-slate-800/70 text-slate-400 hover:text-slate-200"
+                        }`}
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                  <div className="flex items-center gap-1.5 text-[10px] text-slate-400">
+                    <span>Tezlik:</span>
+                    {[0.5, 1, 1.5].map((sp) => (
+                      <button
+                        key={sp}
+                        type="button"
+                        data-testid={`head-speed-${sp}`}
+                        onClick={() => onChangeHeadAnimSpeed?.(sp)}
+                        className={`rounded px-1.5 py-0.5 font-medium ${
+                          headAnimSpeed === sp
+                            ? "bg-amber-500/25 text-amber-200 ring-1 ring-amber-400/40"
+                            : "bg-slate-800 text-slate-400 hover:text-white"
+                        }`}
+                      >
+                        {sp}x
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </>
+            )}
+
             <div className="rounded-xl border border-cyan-500/20 bg-slate-900/60 p-3 space-y-2">
               <div className="flex items-center justify-between">
                 <span className="font-semibold text-cyan-200">
@@ -744,16 +879,48 @@ export function OrganInfoPanel({
                     Tozalash
                   </button>
                 </div>
+                {(selectedRegionPart.nameRu || selectedRegionPart.nameEn) && (
+                  <div className="grid grid-cols-2 gap-1.5 text-[11px] text-slate-300">
+                    {selectedRegionPart.nameRu && (
+                      <div>
+                        <span className="text-slate-400">RU: </span>
+                        {selectedRegionPart.nameRu}
+                      </div>
+                    )}
+                    {selectedRegionPart.nameEn && (
+                      <div>
+                        <span className="text-slate-400">EN: </span>
+                        {selectedRegionPart.nameEn}
+                      </div>
+                    )}
+                  </div>
+                )}
                 <p className="text-slate-200">
                   <span className="font-semibold text-cyan-200">
                     Joylashuvi:{" "}
                   </span>
                   {selectedRegionPart.locationUz}
                 </p>
+                {selectedRegionPart.structureUz && (
+                  <p className="text-slate-200">
+                    <span className="font-semibold text-cyan-200">
+                      Tuzilishi:{" "}
+                    </span>
+                    {selectedRegionPart.structureUz}
+                  </p>
+                )}
                 <p className="text-slate-200">
                   <span className="font-semibold text-cyan-200">Vazifasi: </span>
                   {selectedRegionPart.functionUz}
                 </p>
+                {selectedRegionPart.howItWorksUz && (
+                  <p className="text-slate-200">
+                    <span className="font-semibold text-cyan-200">
+                      Qanday ishlashi:{" "}
+                    </span>
+                    {selectedRegionPart.howItWorksUz}
+                  </p>
+                )}
                 <p className="text-slate-300">
                   <span className="font-semibold text-cyan-200">
                     Tutashishi:{" "}

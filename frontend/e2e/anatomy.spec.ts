@@ -838,6 +838,41 @@ test.describe("3D Human Anatomy Lab E2E", () => {
     );
     await page.getByTestId("back-to-body-btn").click();
 
+    // Head & Neck 14-group Atlas + 10 View Modes check
+    await page.getByTestId("tab-regions").click();
+    await page.getByTestId("region-item-head").click();
+    await expect(page.getByTestId("head-mode-skull")).toBeVisible({
+      timeout: 15000,
+    });
+    for (const mode of [
+      "external",
+      "skull",
+      "face",
+      "brain",
+      "eye",
+      "nose",
+      "mouth",
+      "teeth_jaw",
+      "ear",
+      "muscles",
+      "nerves",
+      "vessels",
+      "external",
+    ]) {
+      await page.getByTestId(`head-mode-${mode}`).click();
+    }
+    for (const anim of ["blink", "gaze", "mouth", "head_turn", "jaw", "auto"]) {
+      await page.getByTestId(`head-anim-${anim}`).click();
+    }
+    await page.getByTestId("head-speed-1.5").click();
+    await page.getByTestId("head-anim-toggle").click();
+    await page.getByTestId("head-anim-reset").click();
+    await page.getByTestId("region-part-ear_cochlea").click();
+    await expect(page.getByTestId("region-part-title-uz")).toContainText(
+      "Ichki quloq",
+    );
+    await page.getByTestId("back-to-body-btn").click();
+
     // Logout returns immediately to Google Auth Gate
     await page.getByTestId("auth-logout-btn").click();
     await expect(page.getByTestId("google-auth-gate")).toBeVisible({

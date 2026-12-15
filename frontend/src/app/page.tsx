@@ -33,6 +33,10 @@ import type { VesselInfo } from "@/data/circulatory";
 import type { SkinThicknessPreset } from "@/components/three/FocusedSkinScene";
 import type { SkinLayerGroup, SkinPartInfo } from "@/data/skin";
 import type { EndocrineGlandInfo } from "@/data/endocrine";
+import type {
+  HeadAnimMode,
+  HeadViewMode,
+} from "@/components/three/FocusedRegionScene";
 import { BiologiyaLogo } from "@/components/ui/BiologiyaLogo";
 import { GoogleAuthGate } from "@/components/ui/GoogleAuthGate";
 import { IntroSplash } from "@/components/ui/IntroSplash";
@@ -155,6 +159,9 @@ export default function AnatomyLabPage() {
   const [endocrineMode, setEndocrineMode] = useState(false);
   const [selectedEndocrineGland, setSelectedEndocrineGland] =
     useState<EndocrineGlandInfo | null>(null);
+  const [headViewMode, setHeadViewMode] = useState<HeadViewMode>("skull");
+  const [headAnimMode, setHeadAnimMode] = useState<HeadAnimMode>("auto");
+  const [headAnimSpeed, setHeadAnimSpeed] = useState(1);
 
   const [autoRotate, setAutoRotate] = useState(true);
   const [isAnimationPlaying, setIsAnimationPlaying] = useState(true);
@@ -463,6 +470,9 @@ export default function AnatomyLabPage() {
     (region: AnatomyRegion) => {
       pushHistory();
       setSelectedRegion(region);
+      setHeadViewMode("skull");
+      setHeadAnimMode("auto");
+      setHeadAnimSpeed(1);
       setSelectedRegionPart(null);
       setIsolateRegionPart(false);
       setRegionLayers({
@@ -1084,6 +1094,9 @@ export default function AnatomyLabPage() {
                 endocrineMode={endocrineMode}
                 selectedEndocrineGland={selectedEndocrineGland}
                 onSelectEndocrineGland={setSelectedEndocrineGland}
+                headViewMode={headViewMode}
+                headAnimMode={headAnimMode}
+                headAnimSpeed={headAnimSpeed}
               />
 
               {/* Quick Skeleton / Muscle Layer Modes, 14 Groups & Movement Animations */}
@@ -1620,6 +1633,12 @@ export default function AnatomyLabPage() {
           endocrineMode={endocrineMode}
           selectedEndocrineGland={selectedEndocrineGland}
           onSelectEndocrineGland={setSelectedEndocrineGland}
+          headViewMode={headViewMode}
+          onChangeHeadViewMode={setHeadViewMode}
+          headAnimMode={headAnimMode}
+          onChangeHeadAnimMode={setHeadAnimMode}
+          headAnimSpeed={headAnimSpeed}
+          onChangeHeadAnimSpeed={setHeadAnimSpeed}
           isOpen={rightOpen}
           onClose={() => setRightOpen(false)}
         />

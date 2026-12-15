@@ -26,7 +26,11 @@ import {
   type UrinarySubModel,
   type UrinaryViewMode,
 } from "./FocusedOrganScene";
-import { FocusedRegionScene } from "./FocusedRegionScene";
+import {
+  FocusedRegionScene,
+  type HeadAnimMode,
+  type HeadViewMode,
+} from "./FocusedRegionScene";
 import { FocusedSkinScene, type SkinThicknessPreset } from "./FocusedSkinScene";
 import { FocusedEndocrineScene } from "./FocusedEndocrineScene";
 import type {
@@ -93,6 +97,9 @@ interface AnatomyCanvasProps {
   endocrineMode?: boolean;
   selectedEndocrineGland?: EndocrineGlandInfo | null;
   onSelectEndocrineGland?: (gland: EndocrineGlandInfo | null) => void;
+  headViewMode?: HeadViewMode;
+  headAnimMode?: HeadAnimMode;
+  headAnimSpeed?: number;
 }
 
 const PRESET_VECTORS: Record<CameraPreset, [number, number, number]> = {
@@ -133,6 +140,9 @@ function CameraController({
   endocrineMode?: boolean;
   selectedEndocrineGland?: EndocrineGlandInfo | null;
   onSelectEndocrineGland?: (gland: EndocrineGlandInfo | null) => void;
+  headViewMode?: HeadViewMode;
+  headAnimMode?: HeadAnimMode;
+  headAnimSpeed?: number;
 }) {
   const controlsRef = useRef<OrbitControlsImpl | null>(null);
   const { camera, size } = useThree();
@@ -367,6 +377,10 @@ export function AnatomyCanvas(props: AnatomyCanvasProps) {
                 onSelectPart={props.onSelectRegionPart}
                 regionLayers={props.regionLayers}
                 isolatePart={props.isolateRegionPart}
+                headViewMode={props.headViewMode}
+                headAnimMode={props.headAnimMode}
+                headAnimSpeed={props.headAnimSpeed}
+                isPlaying={props.isAnimationPlaying}
               />
             ) : props.skinCrossSectionMode ? (
               <FocusedSkinScene
