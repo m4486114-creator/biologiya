@@ -9,6 +9,10 @@ import {
   snapshotMaterialOriginals,
 } from "@/lib/selectionHighlight";
 import { applyPbrMapsToMaterial, type PbrSurfaceKind } from "@/lib/proceduralPbr";
+import {
+  applySkinTransparencyState,
+  snapshotSkinOriginals,
+} from "@/lib/transparentSkinShader";
 import type {
   AnatomyRegion,
   RegionLayerKey,
@@ -56,14 +60,19 @@ function isMeshVisibleInHeadMode(
   skinOpacity = 1,
 ): boolean {
   if (mode === "external") {
-    const isExternal =
-      name.startsWith("Head_Ext_") ||
+    const isSkinEnvelope =
+      name.startsWith("Head_Ext_") || name === "Head_Ear_Auricle";
+    const isEyeBall =
       name === "Head_Eye_Sclera" ||
       name === "Head_Eye_Cornea" ||
       name === "Head_Eye_Iris" ||
-      name === "Head_Eye_Pupil" ||
-      name === "Head_Ear_Auricle";
-    if (isExternal) return true;
+      name === "Head_Eye_Pupil";
+    if (isEyeBall) return true;
+    if (isSkinEnvelope) {
+      if (skinOpacity <= 0.02) return false;
+      if (name === "Head_Ext_Eyebrows" && skinOpacity <= 0.45) return false;
+      return true;
+    }
     if (skinOpacity < 0.98) {
       return (
         name.startsWith("Head_Bone_") ||
@@ -71,6 +80,8 @@ function isMeshVisibleInHeadMode(
         name.startsWith("Head_Brain_") ||
         name.startsWith("Head_Vessel_") ||
         name.startsWith("Head_Nerve_") ||
+        name.startsWith("Head_Nose_") ||
+        name.startsWith("Head_Tooth_") ||
         name === "Head_Neck_CervicalSpine"
       );
     }
@@ -303,12 +314,24 @@ export function FocusedRegionScene({
           child.material = child.material.map((m) => {
             const c = m.clone() as THREE.MeshStandardMaterial;
             applyPbrMapsToMaterial(c, pbrKind);
+            if (
+              child.name.startsWith("Head_Ext_") ||
+              child.name === "Head_Ear_Auricle"
+            ) {
+              snapshotSkinOriginals(c);
+            }
             snapshotMaterialOriginals(c);
             return c;
           });
         } else if (child.material) {
           const c = child.material.clone() as THREE.MeshStandardMaterial;
           applyPbrMapsToMaterial(c, pbrKind);
+          if (
+            child.name.startsWith("Head_Ext_") ||
+            child.name === "Head_Ear_Auricle"
+          ) {
+            snapshotSkinOriginals(c);
+          }
           child.material = c;
           snapshotMaterialOriginals(c);
         }
@@ -418,7 +441,13 @@ export function FocusedRegionScene({
         if (!mat) continue;
         mat.depthTest = true;
         mat.side = THREE.FrontSide;
-        if (isSelected || isHovered) {
+        if (child.name === "Head_Eye_Cornea") {
+          mat.transparent = true;
+          mat.opacity = 0.14;
+          mat.depthWrite = false;
+          mat.roughness = 0.04;
+          child.renderOrder = 7;
+        } else if (isSelected || isHovered) {
           mat.opacity = 1.0;
           mat.transparent = false;
           mat.depthWrite = true;
@@ -428,13 +457,15 @@ export function FocusedRegionScene({
           mat.transparent = true;
           mat.depthWrite = false;
           child.renderOrder = 5;
+        } else if (
+          region.slug === "head" &&
+          headViewMode === "external" &&
+          (child.name.startsWith("Head_Ext_") ||
+            child.name === "Head_Ear_Auricle")
+        ) {
+          applySkinTransparencyState(child, mat, headSkinOpacity, 8);
+          continue;
         } else {
-          const isExternalSkin =
-            region.slug === "head" &&
-            headViewMode === "external" &&
-            (child.name.startsWith("Head_Ext_") ||
-              child.name === "Head_Ear_Auricle") &&
-            headSkinOpacity < 0.98;
           const isTranslucentBoneInHead =
             region.slug === "head" &&
             (headViewMode === "brain" ||
@@ -442,24 +473,21 @@ export function FocusedRegionScene({
               headViewMode === "vessels") &&
             child.name.startsWith("Head_Bone_");
           const isOverlay =
-            isExternalSkin ||
             isTranslucentBoneInHead ||
             child.name.includes("Meninges") ||
             child.name.includes("Sinus") ||
             child.name.includes("Muscles");
           if (isOverlay) {
-            mat.opacity = isExternalSkin
-              ? Math.max(0.04, headSkinOpacity)
-              : isTranslucentBoneInHead
-                ? 0.22
-                : child.name.includes("Meninges")
-                  ? 0.24
-                  : child.name.includes("Sinus")
-                    ? 0.55
-                    : 0.85;
+            mat.opacity = isTranslucentBoneInHead
+              ? 0.22
+              : child.name.includes("Meninges")
+                ? 0.24
+                : child.name.includes("Sinus")
+                  ? 0.55
+                  : 0.85;
             mat.transparent = true;
             mat.depthWrite = false;
-            child.renderOrder = isExternalSkin ? 8 : 6;
+            child.renderOrder = 6;
           } else {
             mat.opacity = 1.0;
             mat.transparent = false;

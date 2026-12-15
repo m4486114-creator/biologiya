@@ -11,6 +11,10 @@ import {
 import { matchesBoneMesh, resolveSkullMeshSlug } from "@/lib/boneMatching";
 import { applyPbrMapsToMaterial } from "@/lib/proceduralPbr";
 import {
+  applySkinTransparencyState,
+  snapshotSkinOriginals,
+} from "@/lib/transparentSkinShader";
+import {
   matchesMuscleMesh,
   resolveMuscleFromObjectName,
   type MuscleAnimationMode,
@@ -266,14 +270,10 @@ export function BodyScene({
           const cloned = m.clone() as THREE.MeshStandardMaterial;
           if (child.name.startsWith("Skin_")) {
             cloned.color.setHex(0xe8b496);
-            cloned.transparent = true;
-            cloned.opacity = 0.36;
-            cloned.depthWrite = false;
-            cloned.depthTest = true;
-            cloned.side = THREE.FrontSide;
             cloned.roughness = 0.56;
             cloned.metalness = 0.02;
-            child.renderOrder = 10;
+            snapshotSkinOriginals(cloned);
+            applySkinTransparencyState(child, cloned, 0.22, 10);
           } else {
             cloned.transparent = false;
             cloned.opacity = 1.0;
@@ -363,11 +363,12 @@ export function BodyScene({
         for (const m of mats) {
           const mat = m as THREE.MeshStandardMaterial | undefined;
           if (mat) {
-            mat.color.setHex(0xe8b496);
-            mat.transparent = !skinSolid;
-            mat.opacity = skinSolid ? 0.96 : 0.36;
-            mat.depthWrite = skinSolid;
-            mat.needsUpdate = true;
+            applySkinTransparencyState(
+              child,
+              mat,
+              skinSolid ? 1.0 : 0.22,
+              10,
+            );
           }
         }
       }

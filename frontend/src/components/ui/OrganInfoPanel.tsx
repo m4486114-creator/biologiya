@@ -211,7 +211,7 @@ export function OrganInfoPanel({
   onChangeHeadAnimMode,
   headAnimSpeed = 1,
   onChangeHeadAnimSpeed,
-  headSkinOpacity = 1,
+  headSkinOpacity = 0.18,
   onChangeHeadSkinOpacity,
   isOpen,
   onClose,
@@ -739,16 +739,34 @@ export function OrganInfoPanel({
 
                 {headViewMode === "external" && (
                   <div className="space-y-2 rounded-xl border border-emerald-500/25 bg-slate-900/60 p-3">
-                    <div className="flex items-center justify-between">
+                    <div className="flex items-center justify-between gap-2">
                       <span className="font-semibold text-emerald-200">
                         Yuz terisi shaffofligi
                       </span>
-                      <span
-                        data-testid="head-skin-opacity-value"
-                        className="rounded bg-emerald-500/20 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-200"
-                      >
-                        {Math.round(headSkinOpacity * 100)}%
-                      </span>
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          data-testid="head-skin-transparency-toggle"
+                          onClick={() =>
+                            onChangeHeadSkinOpacity?.(
+                              headSkinOpacity < 0.98 ? 1 : 0.18,
+                            )
+                          }
+                          className={`rounded-md px-2 py-0.5 text-[10px] font-semibold transition ${
+                            headSkinOpacity < 0.98
+                              ? "bg-emerald-500/25 text-emerald-100 ring-1 ring-emerald-400/50"
+                              : "bg-slate-800 text-slate-300 hover:text-white"
+                          }`}
+                        >
+                          {headSkinOpacity < 0.98 ? "Shaffof: Yoqilgan" : "Shaffof: O‘chiq"}
+                        </button>
+                        <span
+                          data-testid="head-skin-opacity-value"
+                          className="rounded bg-emerald-500/20 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-200"
+                        >
+                          {Math.round(headSkinOpacity * 100)}%
+                        </span>
+                      </div>
                     </div>
                     <input
                       type="range"
@@ -762,18 +780,19 @@ export function OrganInfoPanel({
                       }
                       className="h-1.5 w-full cursor-pointer accent-emerald-400"
                     />
-                    <div className="flex gap-1.5 text-[10px]">
+                    <div className="flex gap-1 text-[10px]">
                       {[
                         [1, "100% Tabiiy"],
                         [0.45, "45% Shaffof"],
                         [0.15, "15% Ichki"],
+                        [0, "0% Yo‘q"],
                       ].map(([val, label]) => (
                         <button
                           key={String(val)}
                           type="button"
                           data-testid={`head-skin-opacity-${Math.round(Number(val) * 100)}`}
                           onClick={() => onChangeHeadSkinOpacity?.(Number(val))}
-                          className={`flex-1 rounded-md px-2 py-1 font-medium transition ${
+                          className={`flex-1 rounded-md px-1.5 py-1 font-medium transition ${
                             Math.abs(headSkinOpacity - Number(val)) < 0.05
                               ? "bg-emerald-500/25 text-emerald-100 ring-1 ring-emerald-400/50"
                               : "bg-slate-800 text-slate-300 hover:text-white"
