@@ -46,19 +46,35 @@ interface FocusedRegionSceneProps {
   headViewMode?: HeadViewMode;
   headAnimMode?: HeadAnimMode;
   headAnimSpeed?: number;
+  headSkinOpacity?: number;
   isPlaying?: boolean;
 }
 
-function isMeshVisibleInHeadMode(name: string, mode: HeadViewMode): boolean {
+function isMeshVisibleInHeadMode(
+  name: string,
+  mode: HeadViewMode,
+  skinOpacity = 1,
+): boolean {
   if (mode === "external") {
-    return (
+    const isExternal =
       name.startsWith("Head_Ext_") ||
       name === "Head_Eye_Sclera" ||
       name === "Head_Eye_Cornea" ||
       name === "Head_Eye_Iris" ||
       name === "Head_Eye_Pupil" ||
-      name === "Head_Ear_Auricle"
-    );
+      name === "Head_Ear_Auricle";
+    if (isExternal) return true;
+    if (skinOpacity < 0.98) {
+      return (
+        name.startsWith("Head_Bone_") ||
+        name.startsWith("Head_Muscle_") ||
+        name.startsWith("Head_Brain_") ||
+        name.startsWith("Head_Vessel_") ||
+        name.startsWith("Head_Nerve_") ||
+        name === "Head_Neck_CervicalSpine"
+      );
+    }
+    return false;
   }
   if (mode === "skull") {
     return (
@@ -237,6 +253,7 @@ export function FocusedRegionScene({
   headViewMode = "skull",
   headAnimMode = "auto",
   headAnimSpeed = 1,
+  headSkinOpacity = 1,
   isPlaying = true,
 }: FocusedRegionSceneProps) {
   const gltf = useGLTF(region.modelUrl);
@@ -351,7 +368,9 @@ export function FocusedRegionScene({
       if (isolatePart && selectedPart) {
         child.visible = isSelected;
       } else if (region.slug === "head") {
-        child.visible = isMeshVisibleInHeadMode(child.name, headViewMode) || isSelected;
+        child.visible =
+          isMeshVisibleInHeadMode(child.name, headViewMode, headSkinOpacity) ||
+          isSelected;
       } else {
         child.visible = layerOn || isSelected;
       }
@@ -410,6 +429,12 @@ export function FocusedRegionScene({
           mat.depthWrite = false;
           child.renderOrder = 5;
         } else {
+          const isExternalSkin =
+            region.slug === "head" &&
+            headViewMode === "external" &&
+            (child.name.startsWith("Head_Ext_") ||
+              child.name === "Head_Ear_Auricle") &&
+            headSkinOpacity < 0.98;
           const isTranslucentBoneInHead =
             region.slug === "head" &&
             (headViewMode === "brain" ||
@@ -417,21 +442,24 @@ export function FocusedRegionScene({
               headViewMode === "vessels") &&
             child.name.startsWith("Head_Bone_");
           const isOverlay =
+            isExternalSkin ||
             isTranslucentBoneInHead ||
             child.name.includes("Meninges") ||
             child.name.includes("Sinus") ||
             child.name.includes("Muscles");
           if (isOverlay) {
-            mat.opacity = isTranslucentBoneInHead
-              ? 0.22
-              : child.name.includes("Meninges")
-                ? 0.24
-                : child.name.includes("Sinus")
-                  ? 0.55
-                  : 0.85;
+            mat.opacity = isExternalSkin
+              ? Math.max(0.04, headSkinOpacity)
+              : isTranslucentBoneInHead
+                ? 0.22
+                : child.name.includes("Meninges")
+                  ? 0.24
+                  : child.name.includes("Sinus")
+                    ? 0.55
+                    : 0.85;
             mat.transparent = true;
             mat.depthWrite = false;
-            child.renderOrder = 6;
+            child.renderOrder = isExternalSkin ? 8 : 6;
           } else {
             mat.opacity = 1.0;
             mat.transparent = false;
@@ -448,6 +476,7 @@ export function FocusedRegionScene({
     region.meshPrefixes,
     regionLayers,
     headViewMode,
+    headSkinOpacity,
     selectedPart,
     hoveredName,
     isolatePart,

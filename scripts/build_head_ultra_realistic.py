@@ -367,40 +367,70 @@ def build_anatomical_mandible(mat):
 
 
 def sculpt_external_head_point(nx, ny, nz):
-    """Sculpts a natural, non-cartoonish human head & neck skin contour."""
-    rx, ry, rz = 0.077, 0.095, 0.088
+    """Sculpts a natural, medical-atlas quality human head, face, nose, lips, jaw & neck."""
+    rx, ry, rz = 0.077, 0.095, 0.092
     x = nx * rx
     y = ny * ry + 0.006
-    z = nz * rz + 0.012
+    z = nz * rz + 0.014
 
-    # Neck tapering cleanly below jaw/occiput
-    if nz < -0.42:
-        neck_t = smoothstep(-0.42, -0.95, nz)
-        x *= 1.0 - 0.26 * neck_t
-        y = y * (1.0 - 0.34 * neck_t) + 0.016 * neck_t
-        z -= 0.048 * neck_t
+    # Cylindrical human neck extending cleanly down from under chin/occiput (flat base, NO cone tip!)
+    if nz < -0.50:
+        neck_t = smoothstep(-0.50, -0.88, nz)
+        horiz = math.hypot(nx, ny)
+        hx = nx / horiz if horiz > 1e-5 else 0.0
+        hy = ny / horiz if horiz > 1e-5 else 0.0
+        neck_x = hx * 0.052
+        neck_y = hy * 0.055 + 0.016
+        x = x * (1.0 - neck_t) + neck_x * neck_t
+        y = y * (1.0 - neck_t) + neck_y * neck_t
+        z = max(-0.145, z - 0.072 * neck_t)
 
-    if ny < -0.15:
-        ant = smoothstep(-0.15, -0.78, ny)
-        # Brow ridge
-        brow = math.exp(-((nz - 0.12) ** 2) / 0.010) * math.exp(-(x ** 2) / 0.0026) * ant
-        y -= 0.007 * brow
-        # Open orbital sockets so eyes & blinking eyelids sit visibly in sockets
-        eye_l = math.exp(-((x + 0.027) ** 2) / 0.00018 - ((nz + 0.015) ** 2) / 0.009)
-        eye_r = math.exp(-((x - 0.027) ** 2) / 0.00018 - ((nz + 0.015) ** 2) / 0.009)
-        y += 0.024 * max(eye_l, eye_r) * ant
-        # Natural human nose (bridge + tip + alae)
-        nose = math.exp(-(x ** 2) / 0.00013 - ((nz + 0.16) ** 2) / 0.022) * ant
-        nose_tip = math.exp(-(x ** 2) / 0.00009 - ((nz + 0.28) ** 2) / 0.005) * ant
-        y -= (0.019 * nose + 0.011 * nose_tip)
-        # Cheekbones
-        cheek = math.exp(-((abs(x) - 0.046) ** 2) / 0.00026 - ((nz + 0.12) ** 2) / 0.016) * ant
-        y -= 0.008 * cheek
-        # Mouth recess & chin prominence
-        chin = math.exp(-(x ** 2) / 0.00032 - ((nz + 0.68) ** 2) / 0.014) * ant
-        y -= 0.009 * chin
+    skin_tone = (0.85, 0.65, 0.54)
+    if ny < -0.10 and nz > -0.68:
+        ant = smoothstep(-0.10, -0.75, ny)
+        # Supraorbital brow ridge
+        brow = math.exp(-((nz - 0.14) ** 2) / 0.009) * math.exp(-(x ** 2) / 0.0024) * ant
+        y -= 0.006 * brow
 
-    return mathutils.Vector((x, y, z))
+        # Deep almond orbital sockets so eyes & eyelids sit clearly & naturally
+        eye_l = math.exp(-((x + 0.027) ** 2) / 0.00018 - ((nz + 0.012) ** 2) / 0.0075)
+        eye_r = math.exp(-((x - 0.027) ** 2) / 0.00018 - ((nz + 0.012) ** 2) / 0.0075)
+        eye_cav = max(eye_l, eye_r) * ant
+        y += 0.024 * eye_cav
+
+        # Natural nasal bridge, rounded tip, and nostril alae
+        nose_bridge = math.exp(-(x ** 2) / 0.00010 - ((nz + 0.13) ** 2) / 0.020) * ant
+        nose_tip = math.exp(-(x ** 2) / 0.00008 - ((nz + 0.27) ** 2) / 0.0045) * ant
+        alae = math.exp(-((abs(x) - 0.011) ** 2) / 0.000045 - ((nz + 0.29) ** 2) / 0.0028) * ant
+        y -= (0.014 * nose_bridge + 0.010 * nose_tip + 0.0045 * alae)
+
+        # Malar cheekbones & jaw angle
+        cheek = math.exp(-((abs(x) - 0.045) ** 2) / 0.00028 - ((nz + 0.14) ** 2) / 0.018) * ant
+        jaw_w = math.exp(-((abs(x) - 0.044) ** 2) / 0.00035 - ((nz + 0.52) ** 2) / 0.018) * ant
+        y -= 0.0075 * cheek
+        x += math.copysign(0.005 * jaw_w, x)
+
+        # Sculpted upper & lower lips directly in skin mesh + chin
+        u_lip = math.exp(-(x ** 2) / 0.00028 - ((nz + 0.44) ** 2) / 0.0018) * ant
+        l_lip = math.exp(-(x ** 2) / 0.00024 - ((nz + 0.52) ** 2) / 0.0020) * ant
+        lip_seam = math.exp(-(x ** 2) / 0.00026 - ((nz + 0.48) ** 2) / 0.00045) * ant
+        y -= (0.007 * u_lip + 0.0075 * l_lip - 0.0045 * lip_seam)
+        chin = math.exp(-(x ** 2) / 0.00030 - ((nz + 0.64) ** 2) / 0.010) * ant
+        y -= 0.0085 * chin
+
+        # Natural facial skin warmth + subtle vermilion lip tint
+        lip_tint = min(1.0, (u_lip + l_lip) * 0.9)
+        warm = 0.04 * (cheek + nose_tip * 0.6) - 0.06 * eye_cav
+        r_c = 0.86 + warm * 0.6 - 0.10 * lip_tint
+        g_c = 0.66 - warm * 0.2 - 0.05 * eye_cav - 0.22 * lip_tint
+        b_c = 0.55 - warm * 0.3 - 0.05 * eye_cav - 0.16 * lip_tint
+        skin_tone = (
+            min(1.0, max(0.0, r_c)),
+            min(1.0, max(0.0, g_c)),
+            min(1.0, max(0.0, b_c)),
+        )
+
+    return mathutils.Vector((x, y, z)), skin_tone
 
 
 def build_head_ultra():
@@ -409,8 +439,10 @@ def build_head_ultra():
     # PBR Materials
     bone_vcol_mat = make_vcol_mat("Mat_Head_Bone_VCol", roughness=0.58)
     bone_mat = make_mat("Mat_Head_Bone", (0.86, 0.79, 0.65, 1.0), roughness=0.58)
-    skin_mat = make_mat("Mat_Head_ExtSkin", (0.82, 0.59, 0.47, 1.0), roughness=0.56)
-    lip_mat = make_mat("Mat_Head_ExtLips", (0.68, 0.36, 0.35, 1.0), roughness=0.44)
+    skin_vcol_mat = make_vcol_mat("Mat_Head_ExtSkin_VCol", roughness=0.52)
+    skin_mat = make_mat("Mat_Head_ExtSkin", (0.85, 0.65, 0.54, 1.0), roughness=0.52)
+    lip_mat = make_mat("Mat_Head_ExtLips", (0.74, 0.44, 0.43, 1.0), roughness=0.44)
+    brow_mat = make_mat("Mat_Head_ExtBrow", (0.28, 0.20, 0.16, 1.0), roughness=0.72)
     muscle_mat = make_mat("Mat_Head_Muscle", (0.72, 0.22, 0.22, 1.0), roughness=0.48)
     cortex_mat = make_mat("Mat_Head_BrainCortex", (0.88, 0.64, 0.58, 1.0), roughness=0.44)
     cereb_mat = make_mat("Mat_Head_Cerebellum", (0.82, 0.54, 0.50, 1.0), roughness=0.48)
@@ -418,7 +450,7 @@ def build_head_ultra():
     vent_mat = make_mat("Mat_Head_Ventricles", (0.22, 0.74, 0.96, 0.65), roughness=0.22, blend="BLEND")
     meninges_mat = make_mat("Mat_Head_Meninges", (0.78, 0.86, 0.96, 0.18), roughness=0.30, blend="BLEND")
     sclera_mat = make_mat("Mat_Head_EyeSclera", (0.95, 0.95, 0.94, 1.0), roughness=0.18)
-    cornea_mat = make_mat("Mat_Head_EyeCornea", (0.85, 0.95, 1.0, 0.40), roughness=0.06, blend="BLEND")
+    cornea_mat = make_mat("Mat_Head_EyeCornea", (0.92, 0.97, 1.0, 0.14), roughness=0.05, blend="BLEND")
     iris_mat = make_mat("Mat_Head_EyeIris", (0.20, 0.44, 0.64, 1.0), roughness=0.25)
     pupil_mat = make_mat("Mat_Head_EyePupil", (0.04, 0.04, 0.05, 1.0), roughness=0.15)
     lens_mat = make_mat("Mat_Head_EyeLens", (0.90, 0.94, 0.98, 0.75), roughness=0.12, blend="BLEND")
@@ -432,7 +464,7 @@ def build_head_ultra():
     gum_mat = make_mat("Mat_Head_Gums", (0.80, 0.42, 0.46, 1.0), roughness=0.38)
     tongue_mat = make_mat("Mat_Head_Tongue", (0.78, 0.35, 0.39, 1.0), roughness=0.45)
     mucosa_mat = make_mat("Mat_Head_Mucosa", (0.84, 0.48, 0.48, 1.0), roughness=0.42)
-    ear_cart_mat = make_mat("Mat_Head_EarCartilage", (0.84, 0.66, 0.54, 1.0), roughness=0.50)
+    ear_cart_mat = make_mat("Mat_Head_EarCartilage", (0.84, 0.62, 0.50, 1.0), roughness=0.52)
     ossicle_mat = make_mat("Mat_Head_Ossicles", (0.92, 0.88, 0.76, 1.0), roughness=0.32)
     cochlea_mat = make_mat("Mat_Head_Cochlea", (0.76, 0.66, 0.86, 1.0), roughness=0.30)
     gland_mat = make_mat("Mat_Head_Gland", (0.88, 0.56, 0.48, 1.0), roughness=0.40)
@@ -559,13 +591,21 @@ def build_head_ultra():
     create_multi_ellipsoids("Head_Tooth_Pulp", pulp_specs, pulp_mat, subdiv=1)
 
     # =========================================================================
-    # 3. REALISTIC EXTERNAL HUMAN HEAD + RIGGED EYELIDS, EYES, LIPS
+    # 3. REALISTIC EXTERNAL HUMAN HEAD + RIGGED EYELIDS, EYES, LIPS, BROWS
     # =========================================================================
     bm_ext = bmesh.new()
-    bmesh.ops.create_uvsphere(bm_ext, u_segments=88, v_segments=64, radius=1.0)
+    bmesh.ops.create_uvsphere(bm_ext, u_segments=120, v_segments=88, radius=1.0)
+    ext_col = bm_ext.loops.layers.color.new("Col")
+    vert_tones = {}
     for v in bm_ext.verts:
         d = v.co.normalized() if v.co.length > 1e-6 else mathutils.Vector((0, 0, 1))
-        v.co = sculpt_external_head_point(d.x, d.y, d.z)
+        co, tone = sculpt_external_head_point(d.x, d.y, d.z)
+        v.co = co
+        vert_tones[v.index] = tone
+    for f in bm_ext.faces:
+        for loop in f.loops:
+            t = vert_tones[loop.vert.index]
+            loop[ext_col] = (t[0], t[1], t[2], 1.0)
     bmesh.ops.recalc_face_normals(bm_ext, faces=bm_ext.faces)
     m_ext = bpy.data.meshes.new("Head_Ext_Skin_Mesh")
     bm_ext.to_mesh(m_ext)
@@ -573,16 +613,25 @@ def build_head_ultra():
     for p in m_ext.polygons:
         p.use_smooth = True
     o_ext = link_obj(bpy.data.objects.new("Head_Ext_Skin", m_ext))
-    o_ext.data.materials.append(skin_mat)
+    o_ext.data.materials.append(skin_vcol_mat)
 
-    # External Eyelids (separate Left/Right Upper & Lower shells wrapping eye_y=-0.048!)
+    # Subtle Eyebrows right on supraorbital brow surface
+    create_multi_tubes(
+        "Head_Ext_Eyebrows",
+        [([(-0.012, -0.083, 0.025), (-0.027, -0.081, 0.028), (-0.042, -0.071, 0.023)], [0.0020, 0.0022, 0.0012]),
+         ([(0.012, -0.083, 0.025), (0.027, -0.081, 0.028), (0.042, -0.071, 0.023)], [0.0020, 0.0022, 0.0012])],
+        brow_mat,
+        segs=8,
+    )
+
+    # External Eyelids (wrapping eye_y=-0.062 cleanly inside open orbital sockets)
     for side, sx in [("L", -0.027), ("R", 0.027)]:
-        create_ellipsoid(f"Head_Ext_Eyelid_Upper_{side}", (sx, -0.050, 0.019), (0.0120, 0.0105, 0.0052), skin_mat, subdiv=2)
-        create_ellipsoid(f"Head_Ext_Eyelid_Lower_{side}", (sx, -0.050, 0.005), (0.0120, 0.0105, 0.0042), skin_mat, subdiv=2)
+        create_ellipsoid(f"Head_Ext_Eyelid_Upper_{side}", (sx, -0.065, 0.019), (0.0110, 0.0090, 0.0040), skin_mat, subdiv=3)
+        create_ellipsoid(f"Head_Ext_Eyelid_Lower_{side}", (sx, -0.065, 0.006), (0.0110, 0.0090, 0.0032), skin_mat, subdiv=3)
 
-    # External Lips (tapered natural corners)
-    create_tube("Head_Ext_UpperLip", [(-0.021, -0.067, -0.052), (-0.008, -0.076, -0.050), (0.0, -0.077, -0.051), (0.008, -0.076, -0.050), (0.021, -0.067, -0.052)], [0.0012, 0.0038, 0.0034, 0.0038, 0.0012], lip_mat, segs=12)
-    create_tube("Head_Ext_LowerLip", [(-0.019, -0.067, -0.057), (-0.008, -0.076, -0.059), (0.0, -0.077, -0.059), (0.008, -0.076, -0.059), (0.019, -0.067, -0.057)], [0.0012, 0.0040, 0.0042, 0.0040, 0.0012], lip_mat, segs=12)
+    # Inner lip pillows for mouth animation (flush with sculpted face lips)
+    create_tube("Head_Ext_UpperLip", [(-0.017, -0.066, -0.032), (-0.007, -0.072, -0.031), (0.0, -0.073, -0.0315), (0.007, -0.072, -0.031), (0.017, -0.066, -0.032)], [0.0008, 0.0022, 0.0020, 0.0022, 0.0008], lip_mat, segs=12)
+    create_tube("Head_Ext_LowerLip", [(-0.015, -0.066, -0.037), (-0.007, -0.072, -0.038), (0.0, -0.073, -0.038), (0.007, -0.072, -0.038), (0.015, -0.066, -0.037)], [0.0008, 0.0024, 0.0025, 0.0024, 0.0008], lip_mat, segs=12)
 
     # =========================================================================
     # 4. BRAIN, EYE, NOSE, MOUTH, EAR, MUSCLES, NECK, NERVES, VESSELS
@@ -602,7 +651,7 @@ def build_head_ultra():
     create_multi_tubes("Head_Brain_Ventricles", [([(-0.012, -0.012, 0.022), (-0.014, 0.014, 0.024)], [0.005, 0.006]), ([(0.012, -0.012, 0.022), (0.014, 0.014, 0.024)], [0.005, 0.006])], vent_mat, segs=8)
     create_ellipsoid("Head_Brain_Meninges", (0.0, 0.006, 0.018), (0.058, 0.072, 0.052), meninges_mat, subdiv=3)
 
-    eye_y, eye_z = -0.048, 0.012
+    eye_y, eye_z = -0.062, 0.012
     create_multi_ellipsoids("Head_Eye_Sclera", [((-0.027, eye_y, eye_z), (0.0102, 0.0102, 0.0102), (0, 0, 0)), ((0.027, eye_y, eye_z), (0.0102, 0.0102, 0.0102), (0, 0, 0))], sclera_mat, subdiv=3)
     create_multi_ellipsoids("Head_Eye_Cornea", [((-0.027, eye_y - 0.0082, eye_z), (0.0058, 0.0036, 0.0058), (0, 0, 0)), ((0.027, eye_y - 0.0082, eye_z), (0.0058, 0.0036, 0.0058), (0, 0, 0))], cornea_mat, subdiv=2)
     create_multi_ellipsoids("Head_Eye_Iris", [((-0.027, eye_y - 0.0080, eye_z), (0.0048, 0.0018, 0.0048), (0, 0, 0)), ((0.027, eye_y - 0.0080, eye_z), (0.0048, 0.0018, 0.0048), (0, 0, 0))], iris_mat, subdiv=2)
@@ -706,7 +755,8 @@ def main():
     render_view("head_skull_front.png", (0.14, -0.34, 0.02), (0.0, 0.0, -0.02), skull_fn)
     render_view("head_skull_side.png", (0.36, -0.02, 0.01), (0.0, 0.0, -0.02), skull_fn)
     render_view("head_skull_back.png", (0.0, 0.36, 0.02), (0.0, 0.0, -0.02), skull_fn)
-    render_view("head_external_front.png", (0.12, -0.36, 0.02), (0.0, 0.0, -0.02), ext_fn)
+    render_view("head_external_front.png", (0.10, -0.36, 0.02), (0.0, 0.0, -0.015), ext_fn)
+    render_view("head_external_side.png", (0.36, -0.04, 0.01), (0.0, 0.0, -0.015), ext_fn)
     print("ULTRA HEAD & SKULL BUILD COMPLETE")
 
 

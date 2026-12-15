@@ -162,6 +162,7 @@ export default function AnatomyLabPage() {
   const [headViewMode, setHeadViewMode] = useState<HeadViewMode>("skull");
   const [headAnimMode, setHeadAnimMode] = useState<HeadAnimMode>("auto");
   const [headAnimSpeed, setHeadAnimSpeed] = useState(1);
+  const [headSkinOpacity, setHeadSkinOpacity] = useState(1);
 
   const [autoRotate, setAutoRotate] = useState(true);
   const [isAnimationPlaying, setIsAnimationPlaying] = useState(true);
@@ -473,6 +474,7 @@ export default function AnatomyLabPage() {
       setHeadViewMode("skull");
       setHeadAnimMode("auto");
       setHeadAnimSpeed(1);
+      setHeadSkinOpacity(1);
       setSelectedRegionPart(null);
       setIsolateRegionPart(false);
       setRegionLayers({
@@ -1097,6 +1099,7 @@ export default function AnatomyLabPage() {
                 headViewMode={headViewMode}
                 headAnimMode={headAnimMode}
                 headAnimSpeed={headAnimSpeed}
+                headSkinOpacity={headSkinOpacity}
               />
 
               {/* Quick Skeleton / Muscle Layer Modes, 14 Groups & Movement Animations */}
@@ -1639,6 +1642,8 @@ export default function AnatomyLabPage() {
           onChangeHeadAnimMode={setHeadAnimMode}
           headAnimSpeed={headAnimSpeed}
           onChangeHeadAnimSpeed={setHeadAnimSpeed}
+          headSkinOpacity={headSkinOpacity}
+          onChangeHeadSkinOpacity={setHeadSkinOpacity}
           isOpen={rightOpen}
           onClose={() => setRightOpen(false)}
         />

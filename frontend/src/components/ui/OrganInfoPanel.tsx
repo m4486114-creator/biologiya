@@ -137,6 +137,8 @@ interface OrganInfoPanelProps {
   onChangeHeadAnimMode?: (mode: HeadAnimMode) => void;
   headAnimSpeed?: number;
   onChangeHeadAnimSpeed?: (speed: number) => void;
+  headSkinOpacity?: number;
+  onChangeHeadSkinOpacity?: (opacity: number) => void;
   isOpen: boolean;
   onClose: () => void;
 }
@@ -209,6 +211,8 @@ export function OrganInfoPanel({
   onChangeHeadAnimMode,
   headAnimSpeed = 1,
   onChangeHeadAnimSpeed,
+  headSkinOpacity = 1,
+  onChangeHeadSkinOpacity,
   isOpen,
   onClose,
 }: OrganInfoPanelProps) {
@@ -732,6 +736,55 @@ export function OrganInfoPanel({
                     })}
                   </div>
                 </div>
+
+                {headViewMode === "external" && (
+                  <div className="space-y-2 rounded-xl border border-emerald-500/25 bg-slate-900/60 p-3">
+                    <div className="flex items-center justify-between">
+                      <span className="font-semibold text-emerald-200">
+                        Yuz terisi shaffofligi
+                      </span>
+                      <span
+                        data-testid="head-skin-opacity-value"
+                        className="rounded bg-emerald-500/20 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-200"
+                      >
+                        {Math.round(headSkinOpacity * 100)}%
+                      </span>
+                    </div>
+                    <input
+                      type="range"
+                      min={0}
+                      max={100}
+                      value={Math.round(headSkinOpacity * 100)}
+                      aria-label="Yuz terisi shaffofligi"
+                      data-testid="head-skin-opacity-slider"
+                      onChange={(e) =>
+                        onChangeHeadSkinOpacity?.(Number(e.target.value) / 100)
+                      }
+                      className="h-1.5 w-full cursor-pointer accent-emerald-400"
+                    />
+                    <div className="flex gap-1.5 text-[10px]">
+                      {[
+                        [1, "100% Tabiiy"],
+                        [0.45, "45% Shaffof"],
+                        [0.15, "15% Ichki"],
+                      ].map(([val, label]) => (
+                        <button
+                          key={String(val)}
+                          type="button"
+                          data-testid={`head-skin-opacity-${Math.round(Number(val) * 100)}`}
+                          onClick={() => onChangeHeadSkinOpacity?.(Number(val))}
+                          className={`flex-1 rounded-md px-2 py-1 font-medium transition ${
+                            Math.abs(headSkinOpacity - Number(val)) < 0.05
+                              ? "bg-emerald-500/25 text-emerald-100 ring-1 ring-emerald-400/50"
+                              : "bg-slate-800 text-slate-300 hover:text-white"
+                          }`}
+                        >
+                          {label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
 
                 <div className="space-y-2 rounded-xl border border-cyan-500/20 bg-slate-900/60 p-3">
                   <div className="flex items-center justify-between gap-2">

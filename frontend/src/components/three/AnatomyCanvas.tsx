@@ -100,6 +100,7 @@ interface AnatomyCanvasProps {
   headViewMode?: HeadViewMode;
   headAnimMode?: HeadAnimMode;
   headAnimSpeed?: number;
+  headSkinOpacity?: number;
 }
 
 const PRESET_VECTORS: Record<CameraPreset, [number, number, number]> = {
@@ -143,6 +144,7 @@ function CameraController({
   headViewMode?: HeadViewMode;
   headAnimMode?: HeadAnimMode;
   headAnimSpeed?: number;
+  headSkinOpacity?: number;
 }) {
   const controlsRef = useRef<OrbitControlsImpl | null>(null);
   const { camera, size } = useThree();
@@ -380,6 +382,7 @@ export function AnatomyCanvas(props: AnatomyCanvasProps) {
                 headViewMode={props.headViewMode}
                 headAnimMode={props.headAnimMode}
                 headAnimSpeed={props.headAnimSpeed}
+                headSkinOpacity={props.headSkinOpacity}
                 isPlaying={props.isAnimationPlaying}
               />
             ) : props.skinCrossSectionMode ? (
