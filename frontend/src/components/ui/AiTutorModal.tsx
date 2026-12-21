@@ -12,6 +12,8 @@ import {
   X,
 } from "lucide-react";
 import { MICRO_CELL_DNA_PARTS } from "@/data/microLab";
+import { askAiTutor } from "@/lib/api";
+import type { Lang } from "@/i18n/translations";
 import type { Bone, Organ } from "@/types/anatomy";
 
 interface TutorMessage {
@@ -25,6 +27,7 @@ interface TutorMessage {
 interface AiTutorModalProps {
   isOpen: boolean;
   onClose: () => void;
+  lang?: Lang;
   organs: Organ[];
   bones: Bone[];
   selectedOrgan: Organ | null;
@@ -163,6 +166,7 @@ function buildTutorReply(
 export function AiTutorModal({
   isOpen,
   onClose,
+  lang = "uz",
   organs,
   bones,
   selectedOrgan,
@@ -178,6 +182,7 @@ export function AiTutorModal({
     },
   ]);
   const [input, setInput] = useState("");
+  const [loading, setLoading] = useState(false);
   const [speakingId, setSpeakingId] = useState<string | null>(null);
   const [listening, setListening] = useState(false);
   const listRef = useRef<HTMLDivElement | null>(null);
@@ -194,7 +199,7 @@ export function AiTutorModal({
     if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
     window.speechSynthesis.cancel();
     const utter = new SpeechSynthesisUtterance(text);
-    utter.lang = "uz-UZ";
+    utter.lang = lang === "ru" ? "ru-RU" : lang === "en" ? "en-US" : "uz-UZ";
     utter.rate = 0.98;
     utter.onend = () => setSpeakingId(null);
     utter.onerror = () => setSpeakingId(null);
@@ -202,26 +207,55 @@ export function AiTutorModal({
     window.speechSynthesis.speak(utter);
   };
 
-  const sendQuery = (rawText: string) => {
+  const sendQuery = async (rawText: string) => {
     const trimmed = rawText.trim();
-    if (!trimmed) return;
+    if (!trimmed || loading) return;
     const userMsg: TutorMessage = {
       id: `u-${Date.now()}`,
       role: "user",
       text: trimmed,
     };
-    const reply = buildTutorReply(trimmed, organs, bones);
-    const botMsg: TutorMessage = {
-      id: `a-${Date.now() + 1}`,
-      role: "assistant",
-      text: reply.text,
-      organSlug: reply.organSlug,
-      microSpecimen: reply.microSpecimen,
-    };
-    setMessages((prev) => [...prev, userMsg, botMsg]);
+    const history = messages.slice(-6).map((m) => ({
+      role: (m.role === "user" ? "user" : "model") as "user" | "model",
+      text: m.text,
+    }));
+    setMessages((prev) => [...prev, userMsg]);
     setInput("");
-    if (reply.organSlug) {
-      onFocusOrgan(reply.organSlug);
+    setLoading(true);
+
+    try {
+      const geminiRes = await askAiTutor({
+        question: trimmed,
+        lang,
+        selectedOrgan,
+        history,
+      });
+      const botMsg: TutorMessage = {
+        id: `a-${Date.now() + 1}`,
+        role: "assistant",
+        text: geminiRes.answer,
+        organSlug: geminiRes.suggestedOrganSlug,
+        microSpecimen: geminiRes.suggestedMicroSpecimen,
+      };
+      setMessages((prev) => [...prev, botMsg]);
+      if (geminiRes.suggestedOrganSlug) {
+        onFocusOrgan(geminiRes.suggestedOrganSlug);
+      }
+    } catch {
+      const fallback = buildTutorReply(trimmed, organs, bones);
+      const botMsg: TutorMessage = {
+        id: `a-${Date.now() + 1}`,
+        role: "assistant",
+        text: fallback.text,
+        organSlug: fallback.organSlug,
+        microSpecimen: fallback.microSpecimen,
+      };
+      setMessages((prev) => [...prev, botMsg]);
+      if (fallback.organSlug) {
+        onFocusOrgan(fallback.organSlug);
+      }
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -407,6 +441,13 @@ export function AiTutorModal({
               )}
             </div>
           ))}
+          {loading && (
+            <div className="flex items-start">
+              <div className="rounded-2xl bg-slate-900/90 px-3.5 py-2 text-xs text-purple-200 ring-1 ring-purple-500/30">
+                Gemini AI javob tayyorlamoqda...
+              </div>
+            </div>
+          )}
         </div>
 
         {/* Input */}
@@ -443,8 +484,9 @@ export function AiTutorModal({
           />
           <button
             type="submit"
+            disabled={loading}
             data-testid="ai-tutor-send"
-            className="inline-flex items-center gap-1.5 rounded-xl bg-purple-500/25 px-3.5 py-2 text-xs font-semibold text-purple-100 ring-1 ring-purple-400/50 hover:bg-purple-500/35 sm:text-sm"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-purple-500/25 px-3.5 py-2 text-xs font-semibold text-purple-100 ring-1 ring-purple-400/50 hover:bg-purple-500/35 disabled:opacity-50 sm:text-sm"
           >
             <Send className="h-3.5 w-3.5" />
             Yuborish

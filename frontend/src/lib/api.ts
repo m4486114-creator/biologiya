@@ -57,3 +57,63 @@ export function fetchBones(params?: {
   const qs = sp.toString();
   return fetchJson<Bone[]>(`/api/bones${qs ? `?${qs}` : ""}`);
 }
+
+export interface AskAiTutorResponse {
+  answer: string;
+  model: string;
+  suggestedOrganSlug?: string;
+  suggestedMicroSpecimen?: "cell" | "dna";
+}
+
+export async function askAiTutor(payload: {
+  question: string;
+  lang?: "uz" | "ru" | "en";
+  selectedOrgan?: {
+    slug: string;
+    nameUz: string;
+    nameLatin: string;
+    functionUz: string;
+    locationUz: string;
+  } | null;
+  history?: Array<{ role: "user" | "model"; text: string }>;
+}): Promise<AskAiTutorResponse> {
+  const token = getStoredToken();
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 18000);
+  try {
+    const res = await fetch(`${API_BASE}/api/ai/ask`, {
+      method: "POST",
+      credentials: "include",
+      headers: {
+        "Content-Type": "application/json",
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+      body: JSON.stringify({
+        question: payload.question,
+        lang: payload.lang,
+        selectedOrgan: payload.selectedOrgan
+          ? {
+              slug: payload.selectedOrgan.slug,
+              nameUz: payload.selectedOrgan.nameUz,
+              nameLatin: payload.selectedOrgan.nameLatin,
+              functionUz: payload.selectedOrgan.functionUz,
+              locationUz: payload.selectedOrgan.locationUz,
+            }
+          : undefined,
+        history: payload.history,
+      }),
+      signal: controller.signal,
+    });
+    if (!res.ok) {
+      const errData = (await res.json().catch(() => ({}))) as {
+        message?: string;
+      };
+      throw new Error(
+        errData.message || `AI xatoligi (${res.status}): ${res.statusText}`,
+      );
+    }
+    return (await res.json()) as AskAiTutorResponse;
+  } finally {
+    clearTimeout(timer);
+  }
+}

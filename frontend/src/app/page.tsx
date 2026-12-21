@@ -1822,6 +1822,7 @@ export default function AnatomyLabPage() {
       <AiTutorModal
         isOpen={aiTutorOpen}
         onClose={() => setAiTutorOpen(false)}
+        lang={lang}
         organs={organs}
         bones={bones}
         selectedOrgan={selectedOrgan}
