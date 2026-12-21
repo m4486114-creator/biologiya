@@ -45,6 +45,7 @@ import { OrganSidebar } from "@/components/ui/OrganSidebar";
 import { ViewportControls } from "@/components/ui/ViewportControls";
 import { BiologyQuizModal } from "@/components/ui/BiologyQuizModal";
 import { AiTutorModal } from "@/components/ui/AiTutorModal";
+import { InfoVoiceButton } from "@/components/ui/InfoVoiceButton";
 import {
   MICRO_CELL_DNA_PARTS,
   MICRO_SPECIMENS,
@@ -1778,6 +1779,20 @@ export default function AnatomyLabPage() {
                     ? `${selectedMicroPart.nameUz} (${selectedMicroPart.latinName}): ${selectedMicroPart.functionUz}`
                     : meta.summaryUz}
                 </p>
+                <InfoVoiceButton
+                  audioKey={
+                    selectedMicroPart
+                      ? `micro-${selectedMicroPart.id}`
+                      : `micro-spec-${meta.id}`
+                  }
+                  text={
+                    selectedMicroPart
+                      ? `${selectedMicroPart.nameUz}. ${selectedMicroPart.descriptionUz} ${selectedMicroPart.functionUz}`
+                      : `${meta.titleUz}. ${meta.summaryUz}`
+                  }
+                  lang={lang}
+                  testId="micro-voice-btn"
+                />
                 {parts.length > 0 && (
                   <div className="flex max-h-24 flex-wrap gap-1 overflow-y-auto pt-1">
                     {parts.map((part) => (

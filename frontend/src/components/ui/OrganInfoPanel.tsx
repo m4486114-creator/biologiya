@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import { InfoVoiceButton } from "@/components/ui/InfoVoiceButton";
 import {
   Activity,
   ArrowLeft,
@@ -370,6 +371,12 @@ export function OrganInfoPanel({
                 chiqarib, modda almashinuvi, o‘sish, uyqu ritmi, kalsiy
                 balansi, immunitet va stress javobini boshqaradi.
               </p>
+              <InfoVoiceButton
+                audioKey="endocrine-system"
+                text="Endokrin tizim va gormonlar. Ichki sekretsiya bezlari gormonlarni bevosita qonga ishlab chiqarib, modda almashinuvi, o‘sish, uyqu ritmi, kalsiy balansi, immunitet va stress javobini boshqaradi."
+                lang={lang}
+                testId="endocrine-voice-btn"
+              />
             </div>
 
             {selectedEndocrineGland && (
@@ -394,6 +401,12 @@ export function OrganInfoPanel({
                     Tozalash
                   </button>
                 </div>
+                <InfoVoiceButton
+                  audioKey={`endocrine-${selectedEndocrineGland.id}`}
+                  text={`${selectedEndocrineGland.nameUz}. ${selectedEndocrineGland.locationUz}. ${selectedEndocrineGland.functionUz}`}
+                  lang={lang}
+                  testId="endocrine-gland-voice-btn"
+                />
                 <div className="grid grid-cols-2 gap-1.5 text-[11px] text-slate-300">
                   <div>
                     <span className="text-slate-400">RU: </span>
@@ -512,6 +525,12 @@ export function OrganInfoPanel({
                 follikulalari, ter va yog‘ bezlari hamda sezuvchi nerv
                 retseptorlaridan iborat murakkab himoya va sezgi organidir.
               </p>
+              <InfoVoiceButton
+                audioKey="skin-cross-section"
+                text="Inson terisi va teri qatlamlari. Teri uchta asosiy qatlamdan (epidermis, dermis, gipodermis), soch follikulalari, ter va yog‘ bezlari hamda sezuvchi nerv retseptorlaridan iborat murakkab himoya va sezgi organidir."
+                lang={lang}
+                testId="skin-voice-btn"
+              />
             </div>
 
             <div className="space-y-2 rounded-xl border border-cyan-500/20 bg-slate-900/60 p-3">
@@ -696,6 +715,12 @@ export function OrganInfoPanel({
               <p className="pt-1 leading-relaxed text-slate-300">
                 {region.summaryUz}
               </p>
+              <InfoVoiceButton
+                audioKey={`region-${region.slug}`}
+                text={`${lang === "uz" ? region.nameUz : (REGION_NAMES[region.slug]?.[lang] ?? region.nameUz)}. ${region.summaryUz}`}
+                lang={lang}
+                testId="region-voice-btn"
+              />
             </div>
 
             {region.slug === "head" && (
@@ -1010,6 +1035,12 @@ export function OrganInfoPanel({
                     Tozalash
                   </button>
                 </div>
+                <InfoVoiceButton
+                  audioKey={`region-part-${selectedRegionPart.id}`}
+                  text={`${selectedRegionPart.nameUz}. ${selectedRegionPart.locationUz}. ${selectedRegionPart.functionUz ?? ""}`}
+                  lang={lang}
+                  testId="region-part-voice-btn"
+                />
                 {(selectedRegionPart.nameRu || selectedRegionPart.nameEn) && (
                   <div className="grid grid-cols-2 gap-1.5 text-[11px] text-slate-300">
                     {selectedRegionPart.nameRu && (
@@ -1157,6 +1188,12 @@ export function OrganInfoPanel({
                 <span>·</span>
                 <span>EN: {vessel.nameEn}</span>
               </div>
+              <InfoVoiceButton
+                audioKey={`vessel-${vessel.id}`}
+                text={`${vessel.nameUz}. ${vessel.locationUz}. ${vessel.functionUz}`}
+                lang={lang}
+                testId="vessel-voice-btn"
+              />
             </div>
             <div className="space-y-2.5">
               <div className="rounded-xl border border-slate-800/80 bg-slate-900/50 p-3">
@@ -1219,6 +1256,12 @@ export function OrganInfoPanel({
               >
                 {muscle.nameLatin}
               </p>
+              <InfoVoiceButton
+                audioKey={`muscle-${muscle.id}`}
+                text={`${lang === "ru" ? muscle.nameRu : lang === "en" ? muscle.nameEn : muscle.nameUz}. ${muscle.locationUz}. ${muscle.functionUz}`}
+                lang={lang}
+                testId="muscle-voice-btn"
+              />
               <div className="grid grid-cols-1 gap-1 rounded-xl border border-slate-800/80 bg-slate-900/50 p-2.5 text-[11px] text-slate-300">
                 <div>
                   <strong className="text-slate-400">O‘zbekcha:</strong> {muscle.nameUz}
@@ -1295,6 +1338,12 @@ export function OrganInfoPanel({
                   >
                     {bNames.latin}
                   </p>
+                  <InfoVoiceButton
+                    audioKey={`bone-${bone.slug}`}
+                    text={`${lang === "ru" ? bNames.ru : lang === "en" ? bNames.en : bNames.uz}. ${bone.locationUz}. ${bone.functionUz}`}
+                    lang={lang}
+                    testId="bone-voice-btn"
+                  />
                   <div className="grid grid-cols-1 gap-1 rounded-xl border border-slate-800/80 bg-slate-900/50 p-2.5 text-[11px] text-slate-300">
                     <div>
                       <strong className="text-slate-400">O‘zbekcha:</strong> {bNames.uz}
@@ -1421,6 +1470,12 @@ export function OrganInfoPanel({
               >
                 {organ.nameLatin}
               </p>
+              <InfoVoiceButton
+                audioKey={`organ-${organ.slug}`}
+                text={`${lang === "uz" ? organ.nameUz : (ORGAN_NAMES[organ.slug]?.[lang] ?? organ.nameUz)}. ${organ.locationUz}. ${organ.functionUz}. ${organ.howItWorksUz}`}
+                lang={lang}
+                testId="organ-voice-btn"
+              />
             </div>
 
             <div className="space-y-2 rounded-xl border border-cyan-500/20 bg-slate-900/70 p-3">

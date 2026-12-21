@@ -1000,9 +1000,10 @@ test.describe("3D Human Anatomy Lab E2E", () => {
     await page.getByLabel("Viktorinani yopish").click();
 
     await page.route("**/api/ai/tts", async (route) => {
-      const silentWav = Buffer.alloc(48);
+      const pcmBytes = 24000 * 2 * 2; // 2 seconds of 24kHz 16-bit mono PCM
+      const silentWav = Buffer.alloc(44 + pcmBytes);
       silentWav.write("RIFF", 0);
-      silentWav.writeUInt32LE(40, 4);
+      silentWav.writeUInt32LE(36 + pcmBytes, 4);
       silentWav.write("WAVE", 8);
       silentWav.write("fmt ", 12);
       silentWav.writeUInt32LE(16, 16);
@@ -1013,7 +1014,7 @@ test.describe("3D Human Anatomy Lab E2E", () => {
       silentWav.writeUInt16LE(2, 32);
       silentWav.writeUInt16LE(16, 34);
       silentWav.write("data", 36);
-      silentWav.writeUInt32LE(4, 40);
+      silentWav.writeUInt32LE(pcmBytes, 40);
       await route.fulfill({
         status: 200,
         contentType: "application/json",
@@ -1033,6 +1034,27 @@ test.describe("3D Human Anatomy Lab E2E", () => {
     await page.getByTestId("ai-tutor-send").click();
     await expect(page.getByTestId("ai-tutor-modal")).toContainText("Adenin");
     await page.getByLabel("AI Ustozni yopish").click();
+
+    // Verify Organ Info Voice Button (Play, Pause, Resume, Stop, 3 languages, no AI Tutor modal)
+    await page.getByTestId("organ-item-heart").click();
+    await expect(page.getByTestId("organ-voice-btn")).toHaveText("Eshitish");
+    await page.getByTestId("lang-switch-ru").click();
+    await expect(page.getByTestId("organ-voice-btn")).toHaveText("Озвучить");
+    await page.getByTestId("lang-switch-en").click();
+    await expect(page.getByTestId("organ-voice-btn")).toHaveText("Listen");
+    await page.getByTestId("lang-switch-uz").click();
+    await page.getByTestId("organ-voice-btn").click();
+    await expect(page.getByTestId("ai-tutor-modal")).toHaveCount(0);
+    await expect(page.getByTestId("organ-voice-btn-stop")).toBeVisible();
+    await page.getByTestId("organ-voice-btn-stop").click();
+    await expect(page.getByTestId("organ-voice-btn")).toBeVisible();
+
+    // Verify mobile viewport (375x812) also shows InfoVoiceButton cleanly
+    await page.getByTestId("back-to-body-btn").click();
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.getByTestId("micro-lab-btn").click();
+    await expect(page.getByTestId("micro-voice-btn")).toBeVisible();
+    await page.getByTestId("micro-lab-btn").click();
 
     expect(errors).toEqual([]);
   });

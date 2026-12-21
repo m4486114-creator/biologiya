@@ -17,6 +17,7 @@ import {
   synthesizeAiSpeech,
   type GeminiVoiceName,
 } from "@/lib/api";
+import { stopInfoAudio } from "@/lib/geminiAudioPlayer";
 import type { Lang } from "@/i18n/translations";
 import type { Bone, Organ } from "@/types/anatomy";
 
@@ -225,6 +226,7 @@ export function AiTutorModal({
   };
 
   const speakText = async (id: string, text: string) => {
+    stopInfoAudio();
     stopSpeech();
     const cacheKey = `${id}:${voiceName}`;
     try {
