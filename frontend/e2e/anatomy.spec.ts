@@ -999,8 +999,36 @@ test.describe("3D Human Anatomy Lab E2E", () => {
     await page.getByTestId("quiz-next-btn").click();
     await page.getByLabel("Viktorinani yopish").click();
 
+    await page.route("**/api/ai/tts", async (route) => {
+      const silentWav = Buffer.alloc(48);
+      silentWav.write("RIFF", 0);
+      silentWav.writeUInt32LE(40, 4);
+      silentWav.write("WAVE", 8);
+      silentWav.write("fmt ", 12);
+      silentWav.writeUInt32LE(16, 16);
+      silentWav.writeUInt16LE(1, 20);
+      silentWav.writeUInt16LE(1, 22);
+      silentWav.writeUInt32LE(24000, 24);
+      silentWav.writeUInt32LE(48000, 28);
+      silentWav.writeUInt16LE(2, 32);
+      silentWav.writeUInt16LE(16, 34);
+      silentWav.write("data", 36);
+      silentWav.writeUInt32LE(4, 40);
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          audioBase64: silentWav.toString("base64"),
+          mimeType: "audio/wav",
+          model: "gemini-2.5-flash-preview-tts",
+        }),
+      });
+    });
+
     await page.getByTestId("ai-tutor-btn").click();
     await expect(page.getByTestId("ai-tutor-modal")).toBeVisible();
+    await page.getByTestId("ai-voice-Aoede").click();
+    await page.getByTestId("ai-speak-welcome").click();
     await page.getByTestId("ai-tutor-input").fill("DNK nima?");
     await page.getByTestId("ai-tutor-send").click();
     await expect(page.getByTestId("ai-tutor-modal")).toContainText("Adenin");

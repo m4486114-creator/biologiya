@@ -64,3 +64,14 @@ export class AskAiDto {
   history?: AiHistoryItemDto[];
 }
 
+export class TtsAiDto {
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(1500)
+  text!: string;
+
+  @IsOptional()
+  @IsIn(['Kore', 'Aoede', 'Puck', 'Charon', 'Fenrir'])
+  voiceName?: 'Kore' | 'Aoede' | 'Puck' | 'Charon' | 'Fenrir';
+}
+

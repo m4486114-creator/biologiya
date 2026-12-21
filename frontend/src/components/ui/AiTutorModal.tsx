@@ -12,7 +12,11 @@ import {
   X,
 } from "lucide-react";
 import { MICRO_CELL_DNA_PARTS } from "@/data/microLab";
-import { askAiTutor } from "@/lib/api";
+import {
+  askAiTutor,
+  synthesizeAiSpeech,
+  type GeminiVoiceName,
+} from "@/lib/api";
 import type { Lang } from "@/i18n/translations";
 import type { Bone, Organ } from "@/types/anatomy";
 
@@ -184,19 +188,32 @@ export function AiTutorModal({
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
   const [speakingId, setSpeakingId] = useState<string | null>(null);
+  const [voiceLoadingId, setVoiceLoadingId] = useState<string | null>(null);
+  const [voiceName, setVoiceName] = useState<GeminiVoiceName>("Kore");
   const [listening, setListening] = useState(false);
   const listRef = useRef<HTMLDivElement | null>(null);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const audioCacheRef = useRef<Record<string, string>>({});
   const lastInitialRef = useRef<string | null>(null);
 
   const stopSpeech = () => {
+    if (audioRef.current) {
+      audioRef.current.pause();
+      audioRef.current.currentTime = 0;
+      audioRef.current = null;
+    }
     if (typeof window !== "undefined" && "speechSynthesis" in window) {
       window.speechSynthesis.cancel();
     }
     setSpeakingId(null);
+    setVoiceLoadingId(null);
   };
 
-  const speakText = (id: string, text: string) => {
-    if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
+  const speakWithBrowserFallback = (id: string, text: string) => {
+    if (typeof window === "undefined" || !("speechSynthesis" in window)) {
+      setSpeakingId(null);
+      return;
+    }
     window.speechSynthesis.cancel();
     const utter = new SpeechSynthesisUtterance(text);
     utter.lang = lang === "ru" ? "ru-RU" : lang === "en" ? "en-US" : "uz-UZ";
@@ -205,6 +222,36 @@ export function AiTutorModal({
     utter.onerror = () => setSpeakingId(null);
     setSpeakingId(id);
     window.speechSynthesis.speak(utter);
+  };
+
+  const speakText = async (id: string, text: string) => {
+    stopSpeech();
+    const cacheKey = `${id}:${voiceName}`;
+    try {
+      let dataUrl = audioCacheRef.current[cacheKey];
+      if (!dataUrl) {
+        setVoiceLoadingId(id);
+        const tts = await synthesizeAiSpeech(text, voiceName);
+        dataUrl = `data:${tts.mimeType};base64,${tts.audioBase64}`;
+        audioCacheRef.current[cacheKey] = dataUrl;
+      }
+      setVoiceLoadingId(null);
+      const audio = new Audio(dataUrl);
+      audioRef.current = audio;
+      setSpeakingId(id);
+      audio.onended = () => {
+        setSpeakingId(null);
+        audioRef.current = null;
+      };
+      audio.onerror = () => {
+        audioRef.current = null;
+        speakWithBrowserFallback(id, text);
+      };
+      await audio.play();
+    } catch {
+      setVoiceLoadingId(null);
+      speakWithBrowserFallback(id, text);
+    }
   };
 
   const sendQuery = async (rawText: string) => {
@@ -278,8 +325,14 @@ export function AiTutorModal({
   }, [messages]);
 
   useEffect(() => {
-    if (!isOpen && typeof window !== "undefined" && "speechSynthesis" in window) {
-      window.speechSynthesis.cancel();
+    if (!isOpen) {
+      if (audioRef.current) {
+        audioRef.current.pause();
+        audioRef.current = null;
+      }
+      if (typeof window !== "undefined" && "speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+      }
     }
   }, [isOpen]);
 
@@ -337,17 +390,36 @@ export function AiTutorModal({
               </p>
             </div>
           </div>
-          <button
-            type="button"
-            onClick={() => {
-              stopSpeech();
-              onClose();
-            }}
-            aria-label="AI Ustozni yopish"
-            className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 hover:text-white"
-          >
-            <X className="h-4 w-4" />
-          </button>
+          <div className="flex items-center gap-2">
+            <div className="hidden items-center gap-1 rounded-lg bg-slate-900/90 p-0.5 ring-1 ring-slate-700 sm:flex">
+              {(["Kore", "Aoede", "Puck"] as const).map((v) => (
+                <button
+                  key={v}
+                  type="button"
+                  data-testid={`ai-voice-${v}`}
+                  onClick={() => setVoiceName(v)}
+                  className={`rounded-md px-2 py-0.5 text-[10px] font-semibold transition ${
+                    voiceName === v
+                      ? "bg-purple-500/30 text-purple-100 ring-1 ring-purple-400/50"
+                      : "text-slate-400 hover:text-white"
+                  }`}
+                >
+                  {v}
+                </button>
+              ))}
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                stopSpeech();
+                onClose();
+              }}
+              aria-label="AI Ustozni yopish"
+              className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 hover:text-white"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
         </div>
 
         {/* Quick Prompts */}
@@ -390,14 +462,21 @@ export function AiTutorModal({
                 <div className="flex flex-wrap items-center gap-1.5">
                   <button
                     type="button"
+                    data-testid={`ai-speak-${m.id}`}
+                    disabled={voiceLoadingId === m.id}
                     onClick={() =>
                       speakingId === m.id
                         ? stopSpeech()
-                        : speakText(m.id, m.text)
+                        : void speakText(m.id, m.text)
                     }
-                    className="inline-flex items-center gap-1 rounded-lg bg-slate-800/90 px-2.5 py-1 text-[11px] font-medium text-slate-200 hover:bg-slate-700"
+                    className="inline-flex items-center gap-1 rounded-lg bg-slate-800/90 px-2.5 py-1 text-[11px] font-medium text-slate-200 hover:bg-slate-700 disabled:opacity-60"
                   >
-                    {speakingId === m.id ? (
+                    {voiceLoadingId === m.id ? (
+                      <>
+                        <Volume2 className="h-3 w-3 animate-pulse text-purple-300" />
+                        Gemini ovoz tayyorlamoqda...
+                      </>
+                    ) : speakingId === m.id ? (
                       <>
                         <VolumeX className="h-3 w-3 text-rose-400" />
                         To‘xtatish
@@ -405,7 +484,7 @@ export function AiTutorModal({
                     ) : (
                       <>
                         <Volume2 className="h-3 w-3 text-emerald-400" />
-                        Ovozda eshitish
+                        Ovozda eshitish (Gemini)
                       </>
                     )}
                   </button>

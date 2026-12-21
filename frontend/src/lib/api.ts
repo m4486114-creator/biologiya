@@ -117,3 +117,36 @@ export async function askAiTutor(payload: {
     clearTimeout(timer);
   }
 }
+
+export type GeminiVoiceName = "Kore" | "Aoede" | "Puck" | "Charon" | "Fenrir";
+
+export async function synthesizeAiSpeech(
+  text: string,
+  voiceName: GeminiVoiceName = "Kore",
+): Promise<{ audioBase64: string; mimeType: string; model: string }> {
+  const token = getStoredToken();
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 45000);
+  try {
+    const res = await fetch(`${API_BASE}/api/ai/tts`, {
+      method: "POST",
+      credentials: "include",
+      headers: {
+        "Content-Type": "application/json",
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+      body: JSON.stringify({ text, voiceName }),
+      signal: controller.signal,
+    });
+    if (!res.ok) {
+      throw new Error(`TTS xatoligi (${res.status})`);
+    }
+    return (await res.json()) as {
+      audioBase64: string;
+      mimeType: string;
+      model: string;
+    };
+  } finally {
+    clearTimeout(timer);
+  }
+}

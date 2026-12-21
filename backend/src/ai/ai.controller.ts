@@ -1,6 +1,6 @@
 import { Body, Controller, Get, HttpCode, Post, UseGuards } from '@nestjs/common';
 import { SessionGuard } from '../auth/auth.guard.js';
-import { AskAiDto } from './ai.dto.js';
+import { AskAiDto, TtsAiDto } from './ai.dto.js';
 import { AiService } from './ai.service.js';
 
 @Controller('api/ai')
@@ -20,6 +20,13 @@ export class AiController {
   @HttpCode(200)
   async ask(@Body() dto: AskAiDto) {
     return this.aiService.askBiologyTutor(dto);
+  }
+
+  @UseGuards(SessionGuard)
+  @Post('tts')
+  @HttpCode(200)
+  async tts(@Body() dto: TtsAiDto) {
+    return this.aiService.synthesizeSpeech(dto);
   }
 }
 

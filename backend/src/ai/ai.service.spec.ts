@@ -165,5 +165,42 @@ describe('AiService', () => {
       service.askBiologyTutor({ question: 'Jigar nima?' }),
     ).rejects.toBeInstanceOf(GatewayTimeoutException);
   });
+
+  it('synthesizes PCM audio from Gemini TTS and wraps it as valid WAV', async () => {
+    const pcm = Buffer.from([1, 0, 2, 0, 3, 0, 4, 0]).toString('base64');
+    vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
+      new Response(
+        JSON.stringify({
+          candidates: [
+            {
+              content: {
+                parts: [
+                  {
+                    inlineData: {
+                      mimeType: 'audio/L16;codec=pcm;rate=24000',
+                      data: pcm,
+                    },
+                  },
+                ],
+              },
+            },
+          ],
+        }),
+        { status: 200 },
+      ),
+    );
+
+    const res = await service.synthesizeSpeech({
+      text: 'Yurak qon haydaydi.',
+      voiceName: 'Kore',
+    });
+
+    expect(res.mimeType).toBe('audio/wav');
+    expect(res.model).toBe('gemini-2.5-flash-preview-tts');
+    const wav = Buffer.from(res.audioBase64, 'base64');
+    expect(wav.subarray(0, 4).toString('ascii')).toBe('RIFF');
+    expect(wav.subarray(8, 12).toString('ascii')).toBe('WAVE');
+    expect(wav.length).toBe(44 + 8);
+  });
 });
 
