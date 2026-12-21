@@ -33,6 +33,8 @@ import {
 } from "./FocusedRegionScene";
 import { FocusedSkinScene, type SkinThicknessPreset } from "./FocusedSkinScene";
 import { FocusedEndocrineScene } from "./FocusedEndocrineScene";
+import { FocusedMicroLabScene } from "./FocusedMicroLabScene";
+import type { MicroPartInfo, MicroSpecimenId } from "@/data/microLab";
 import type {
   AnatomyRegion,
   RegionLayerKey,
@@ -101,6 +103,10 @@ interface AnatomyCanvasProps {
   headAnimMode?: HeadAnimMode;
   headAnimSpeed?: number;
   headSkinOpacity?: number;
+  microLabMode?: boolean;
+  microSpecimen?: MicroSpecimenId;
+  selectedMicroPart?: MicroPartInfo | null;
+  onSelectMicroPart?: (part: MicroPartInfo | null) => void;
 }
 
 const PRESET_VECTORS: Record<CameraPreset, [number, number, number]> = {
@@ -145,6 +151,10 @@ function CameraController({
   headAnimMode?: HeadAnimMode;
   headAnimSpeed?: number;
   headSkinOpacity?: number;
+  microLabMode?: boolean;
+  microSpecimen?: MicroSpecimenId;
+  selectedMicroPart?: MicroPartInfo | null;
+  onSelectMicroPart?: (part: MicroPartInfo | null) => void;
 }) {
   const controlsRef = useRef<OrbitControlsImpl | null>(null);
   const { camera, size } = useThree();
@@ -299,7 +309,9 @@ export function AnatomyCanvas(props: AnatomyCanvasProps) {
                 ? "skin:cross-section"
                 : props.endocrineMode
                   ? "endocrine:system"
-                  : null;
+                  : props.microLabMode
+                    ? `microlab:${props.microSpecimen ?? "cell"}`
+                    : null;
 
   return (
     <div
@@ -405,6 +417,13 @@ export function AnatomyCanvas(props: AnatomyCanvasProps) {
               <FocusedEndocrineScene
                 selectedGland={props.selectedEndocrineGland ?? null}
                 onSelectGland={props.onSelectEndocrineGland ?? (() => {})}
+                isPlaying={props.isAnimationPlaying}
+              />
+            ) : props.microLabMode ? (
+              <FocusedMicroLabScene
+                specimen={props.microSpecimen ?? "cell"}
+                selectedPart={props.selectedMicroPart ?? null}
+                onSelectPart={props.onSelectMicroPart ?? (() => {})}
                 isPlaying={props.isAnimationPlaying}
               />
             ) : (

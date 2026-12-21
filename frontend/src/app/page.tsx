@@ -43,6 +43,14 @@ import { IntroSplash } from "@/components/ui/IntroSplash";
 import { OrganInfoPanel } from "@/components/ui/OrganInfoPanel";
 import { OrganSidebar } from "@/components/ui/OrganSidebar";
 import { ViewportControls } from "@/components/ui/ViewportControls";
+import { BiologyQuizModal } from "@/components/ui/BiologyQuizModal";
+import { AiTutorModal } from "@/components/ui/AiTutorModal";
+import {
+  MICRO_CELL_DNA_PARTS,
+  MICRO_SPECIMENS,
+  type MicroPartInfo,
+  type MicroSpecimenId,
+} from "@/data/microLab";
 import { UI_TEXT, type Lang } from "@/i18n/translations";
 import { fetchBones, fetchOrgans, fetchSystems } from "@/lib/api";
 import {
@@ -159,6 +167,16 @@ export default function AnatomyLabPage() {
   const [endocrineMode, setEndocrineMode] = useState(false);
   const [selectedEndocrineGland, setSelectedEndocrineGland] =
     useState<EndocrineGlandInfo | null>(null);
+  const [microLabMode, setMicroLabMode] = useState(false);
+  const [microSpecimen, setMicroSpecimen] = useState<MicroSpecimenId>("cell");
+  const [selectedMicroPart, setSelectedMicroPart] =
+    useState<MicroPartInfo | null>(null);
+  const [quizOpen, setQuizOpen] = useState(false);
+  const [aiTutorOpen, setAiTutorOpen] = useState(false);
+  const [aiTutorInitialPrompt, setAiTutorInitialPrompt] = useState<{
+    text: string;
+    organSlug?: string;
+  } | null>(null);
   const [headViewMode, setHeadViewMode] = useState<HeadViewMode>("skull");
   const [headAnimMode, setHeadAnimMode] = useState<HeadAnimMode>("auto");
   const [headAnimSpeed, setHeadAnimSpeed] = useState(1);
@@ -574,6 +592,8 @@ export default function AnatomyLabPage() {
     setSelectedSkinPart(null);
     setEndocrineMode(false);
     setSelectedEndocrineGland(null);
+    setMicroLabMode(false);
+    setSelectedMicroPart(null);
     setResetTick((t) => t + 1);
 
     if (sys.slug === "skeletal") {
@@ -815,6 +835,22 @@ export default function AnatomyLabPage() {
         )}
 
         <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+          <button
+            type="button"
+            data-testid="biology-quiz-btn"
+            onClick={() => setQuizOpen(true)}
+            className="inline-flex min-h-[32px] items-center rounded-lg bg-cyan-500/15 px-2.5 py-1 text-[11px] font-semibold text-cyan-200 ring-1 ring-cyan-400/40 transition hover:bg-cyan-500/25"
+          >
+            3D Viktorina
+          </button>
+          <button
+            type="button"
+            data-testid="ai-tutor-btn"
+            onClick={() => setAiTutorOpen(true)}
+            className="inline-flex min-h-[32px] items-center rounded-lg bg-purple-500/20 px-2.5 py-1 text-[11px] font-semibold text-purple-200 ring-1 ring-purple-400/40 transition hover:bg-purple-500/30"
+          >
+            AI Ustoz
+          </button>
           {/* 3-Language Switcher (UZ | RU | EN) */}
           <div className="hidden items-center rounded-lg bg-slate-900/90 p-0.5 ring-1 ring-slate-800 sm:flex">
             {(["uz", "ru", "en"] as Lang[]).map((code) => (
@@ -1100,6 +1136,10 @@ export default function AnatomyLabPage() {
                 headAnimMode={headAnimMode}
                 headAnimSpeed={headAnimSpeed}
                 headSkinOpacity={headSkinOpacity}
+                microLabMode={microLabMode}
+                microSpecimen={microSpecimen}
+                selectedMicroPart={selectedMicroPart}
+                onSelectMicroPart={setSelectedMicroPart}
               />
 
               {/* Quick Skeleton / Muscle Layer Modes, 14 Groups & Movement Animations */}
@@ -1206,6 +1246,30 @@ export default function AnatomyLabPage() {
                     }`}
                   >
                     Endokrin tizim 3D
+                  </button>
+                  <button
+                    type="button"
+                    data-testid="micro-lab-btn"
+                    onClick={() => {
+                      setMicroLabMode((prev) => !prev);
+                      setSkinCrossSectionMode(false);
+                      setSelectedSkinPart(null);
+                      setEndocrineMode(false);
+                      setSelectedEndocrineGland(null);
+                      setSelectedBone(null);
+                      setSelectedMuscle(null);
+                      setSelectedNervous(null);
+                      setSelectedVessel(null);
+                      setSelectedPart(null);
+                      setSelectedMicroPart(null);
+                    }}
+                    className={`rounded-lg px-2 py-1 text-[10px] font-semibold transition ${
+                      microLabMode
+                        ? "bg-emerald-500/25 text-emerald-200 ring-1 ring-emerald-400/50"
+                        : "bg-slate-900/90 text-emerald-300/90 hover:text-white"
+                    }`}
+                  >
+                    Mikroskopiya 3D
                   </button>
 
                   {layers.muscles && (
@@ -1648,6 +1712,132 @@ export default function AnatomyLabPage() {
           onClose={() => setRightOpen(false)}
         />
       </div>
+      {microLabMode && !selectedOrgan && !selectedRegion && (
+        <div
+          data-testid="micro-lab-overlay"
+          className="fixed bottom-16 left-3 z-30 w-[min(92vw,23rem)] rounded-2xl border border-emerald-500/30 bg-[#07111f]/95 p-3 text-xs text-slate-100 shadow-2xl backdrop-blur-xl sm:bottom-20 sm:left-4"
+        >
+          <div className="mb-2 flex items-center justify-between">
+            <span className="font-bold text-emerald-300">
+              Mikroskopik Laboratoriya
+            </span>
+            <button
+              type="button"
+              onClick={() => {
+                setMicroLabMode(false);
+                setSelectedMicroPart(null);
+              }}
+              className="rounded-md bg-slate-800 px-2 py-0.5 text-[10px] text-slate-300 hover:text-white"
+            >
+              Yopish
+            </button>
+          </div>
+          <div className="mb-2 flex flex-wrap gap-1">
+            {MICRO_SPECIMENS.map((spec) => (
+              <button
+                key={spec.id}
+                type="button"
+                data-testid={`micro-specimen-${spec.id}`}
+                onClick={() => {
+                  setMicroSpecimen(spec.id);
+                  setSelectedMicroPart(null);
+                }}
+                className={`rounded-lg px-2 py-1 text-[10px] font-semibold transition ${
+                  microSpecimen === spec.id
+                    ? "bg-emerald-500/25 text-emerald-100 ring-1 ring-emerald-400/50"
+                    : "bg-slate-800/80 text-slate-300 hover:text-white"
+                }`}
+              >
+                {spec.id === "cell"
+                  ? "Hujayra"
+                  : spec.id === "dna"
+                    ? "DNK"
+                    : spec.titleUz.split(" ")[0]}
+              </button>
+            ))}
+          </div>
+          {(() => {
+            const meta =
+              MICRO_SPECIMENS.find((s) => s.id === microSpecimen) ??
+              MICRO_SPECIMENS[0];
+            const parts = MICRO_CELL_DNA_PARTS.filter(
+              (p) => p.specimen === microSpecimen,
+            );
+            return (
+              <div className="space-y-2">
+                <p className="text-[11px] font-semibold text-white">
+                  {meta.titleUz}
+                </p>
+                <p className="text-[11px] leading-relaxed text-slate-300">
+                  {selectedMicroPart
+                    ? `${selectedMicroPart.nameUz} (${selectedMicroPart.latinName}): ${selectedMicroPart.functionUz}`
+                    : meta.summaryUz}
+                </p>
+                {parts.length > 0 && (
+                  <div className="flex max-h-24 flex-wrap gap-1 overflow-y-auto pt-1">
+                    {parts.map((part) => (
+                      <button
+                        key={part.id}
+                        type="button"
+                        data-testid={`micro-part-${part.id}`}
+                        onClick={() => setSelectedMicroPart(part)}
+                        className={`rounded-md px-2 py-0.5 text-[10px] transition ${
+                          selectedMicroPart?.id === part.id
+                            ? "bg-cyan-500/25 text-cyan-100 ring-1 ring-cyan-400/50"
+                            : "bg-slate-900 text-slate-300 hover:text-white"
+                        }`}
+                      >
+                        {part.nameUz}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            );
+          })()}
+        </div>
+      )}
+      <BiologyQuizModal
+        isOpen={quizOpen}
+        onClose={() => setQuizOpen(false)}
+        organs={organs}
+        onHighlightOrgan={(slug) => {
+          const found = organs.find((o) => o.slug === slug);
+          if (found) {
+            setMicroLabMode(false);
+            handleSelectOrgan(found);
+          }
+        }}
+        onAskAiTutor={(text, organSlug) => {
+          setQuizOpen(false);
+          setAiTutorInitialPrompt({ text, organSlug });
+          setAiTutorOpen(true);
+        }}
+      />
+      <AiTutorModal
+        isOpen={aiTutorOpen}
+        onClose={() => setAiTutorOpen(false)}
+        organs={organs}
+        bones={bones}
+        selectedOrgan={selectedOrgan}
+        initialPrompt={aiTutorInitialPrompt}
+        onFocusOrgan={(slug) => {
+          const found = organs.find((o) => o.slug === slug);
+          if (found) {
+            setMicroLabMode(false);
+            handleSelectOrgan(found);
+          }
+        }}
+        onOpenMicroSpecimen={(spec) => {
+          setSelectedOrgan(null);
+          setSelectedRegion(null);
+          setSkinCrossSectionMode(false);
+          setEndocrineMode(false);
+          setMicroSpecimen(spec);
+          setSelectedMicroPart(null);
+          setMicroLabMode(true);
+        }}
+      />
       {authNotice && (
         <div className="fixed bottom-4 right-4 z-50 flex max-w-sm items-center gap-2 rounded-xl border border-amber-400/40 bg-[#081224]/95 px-3.5 py-2.5 text-xs text-amber-200 shadow-2xl">
           <span>{authNotice}</span>

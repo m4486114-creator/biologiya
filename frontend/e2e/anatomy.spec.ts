@@ -892,6 +892,111 @@ test.describe("3D Human Anatomy Lab E2E", () => {
     expect(errors).toEqual([]);
   });
 
+  test("microscopic lab (cell & DNA), 3D quiz, and AI tutor work seamlessly", async ({
+    page,
+  }) => {
+    const errors: string[] = [];
+    page.on("pageerror", (err) => errors.push(err.message));
+
+    await page.route("**/api/auth/status", async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({ googleConfigured: true }),
+      });
+    });
+    await page.route("**/api/auth/me", async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          user: {
+            id: "u1",
+            name: "Talaba",
+            email: "talaba@example.com",
+            emailVerified: true,
+            provider: "google",
+            authProviders: ["google"],
+            role: "user",
+          },
+        }),
+      });
+    });
+    await page.route("**/api/systems", async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify([
+          { slug: "nervous", nameUz: "Asab tizimi", nameLatin: "Systema nervosum" },
+          { slug: "circulatory", nameUz: "Qon aylanish tizimi", nameLatin: "Systema cardiovasculare" },
+        ]),
+      });
+    });
+    await page.route("**/api/organs", async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify([
+          {
+            slug: "heart",
+            meshId: "Heart",
+            nameUz: "Yurak",
+            nameLatin: "Cor",
+            systemSlug: "circulatory",
+            locationUz: "Ko‘krak qafasi",
+            functionUz: "Qon haydaydi",
+            howItWorksUz: "4 kamerali nasos",
+            compositionUz: "Miokard",
+            connectionsUz: [],
+            modelUrl: "/assets/models/organs/heart.glb",
+            animationUrl: "/assets/models/organs/heart.glb",
+            animationName: "beat",
+            animationDescriptionUz: "Yurak urishi",
+            cameraFocus: { position: [0, 0, 2], target: [0, 0, 0], zoomDistance: 2 },
+            internalParts: [],
+            order: 1,
+          },
+        ]),
+      });
+    });
+    await page.route("**/api/bones", async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify([]),
+      });
+    });
+
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/");
+    await expect(page.locator("canvas")).toBeVisible({ timeout: 20000 });
+
+    await page.getByTestId("micro-lab-btn").click();
+    await expect(page.getByTestId("micro-lab-overlay")).toBeVisible();
+    await page.getByTestId("micro-part-cell-mitochondria").click();
+    await expect(page.getByTestId("micro-lab-overlay")).toContainText("ATF");
+    await page.getByTestId("micro-specimen-dna").click();
+    await page.getByTestId("micro-part-dna-adenine").click();
+    await expect(page.getByTestId("micro-lab-overlay")).toContainText("Timin");
+    await page.getByTestId("micro-lab-btn").click();
+
+    await page.getByTestId("biology-quiz-btn").click();
+    await expect(page.getByTestId("biology-quiz-modal")).toBeVisible();
+    await page.getByTestId("quiz-option-0").click();
+    await expect(page.getByTestId("quiz-score-badge")).toContainText("1/1");
+    await page.getByTestId("quiz-next-btn").click();
+    await page.getByLabel("Viktorinani yopish").click();
+
+    await page.getByTestId("ai-tutor-btn").click();
+    await expect(page.getByTestId("ai-tutor-modal")).toBeVisible();
+    await page.getByTestId("ai-tutor-input").fill("DNK nima?");
+    await page.getByTestId("ai-tutor-send").click();
+    await expect(page.getByTestId("ai-tutor-modal")).toContainText("Adenin");
+    await page.getByLabel("AI Ustozni yopish").click();
+
+    expect(errors).toEqual([]);
+  });
+
   test("authenticated responsive layout passes across all 9 required viewports with zero horizontal overflow", async ({
     page,
   }) => {
