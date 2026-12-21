@@ -51,6 +51,7 @@ interface FocusedRegionSceneProps {
   headAnimMode?: HeadAnimMode;
   headAnimSpeed?: number;
   headSkinOpacity?: number;
+  headSkinOn?: boolean;
   isPlaying?: boolean;
 }
 
@@ -58,6 +59,8 @@ function isMeshVisibleInHeadMode(
   name: string,
   mode: HeadViewMode,
   skinOpacity = 1,
+  headSkinOn = true,
+  layers?: Record<RegionLayerKey, boolean>,
 ): boolean {
   if (mode === "external") {
     const isSkinEnvelope =
@@ -69,21 +72,28 @@ function isMeshVisibleInHeadMode(
       name === "Head_Eye_Pupil";
     if (isEyeBall) return true;
     if (isSkinEnvelope) {
-      if (skinOpacity <= 0.02) return false;
+      if (!headSkinOn || skinOpacity <= 0.02) return false;
       if (name === "Head_Ext_Eyebrows" && skinOpacity <= 0.45) return false;
       return true;
     }
-    if (skinOpacity < 0.98) {
-      return (
+    if (!headSkinOn || skinOpacity < 0.98) {
+      const musclesOn = layers?.muscles ?? true;
+      const bonesOn = layers?.bones ?? true;
+      const brainOn = layers?.brain ?? true;
+      const vesselsOn = layers?.vessels ?? true;
+      const nervesOn = layers?.nerves ?? true;
+      if (name.startsWith("Head_Muscle_")) return musclesOn;
+      if (
         name.startsWith("Head_Bone_") ||
-        name.startsWith("Head_Muscle_") ||
-        name.startsWith("Head_Brain_") ||
-        name.startsWith("Head_Vessel_") ||
-        name.startsWith("Head_Nerve_") ||
-        name.startsWith("Head_Nose_") ||
         name.startsWith("Head_Tooth_") ||
         name === "Head_Neck_CervicalSpine"
-      );
+      ) {
+        return bonesOn;
+      }
+      if (name.startsWith("Head_Brain_")) return brainOn;
+      if (name.startsWith("Head_Vessel_")) return vesselsOn;
+      if (name.startsWith("Head_Nerve_")) return nervesOn;
+      if (name.startsWith("Head_Nose_")) return bonesOn;
     }
     return false;
   }
@@ -265,6 +275,7 @@ export function FocusedRegionScene({
   headAnimMode = "auto",
   headAnimSpeed = 1,
   headSkinOpacity = 1,
+  headSkinOn = true,
   isPlaying = true,
 }: FocusedRegionSceneProps) {
   const gltf = useGLTF(region.modelUrl);
@@ -392,7 +403,13 @@ export function FocusedRegionScene({
         child.visible = isSelected;
       } else if (region.slug === "head") {
         child.visible =
-          isMeshVisibleInHeadMode(child.name, headViewMode, headSkinOpacity) ||
+          isMeshVisibleInHeadMode(
+            child.name,
+            headViewMode,
+            headSkinOpacity,
+            headSkinOn,
+            regionLayers,
+          ) ||
           isSelected;
       } else {
         child.visible = layerOn || isSelected;
@@ -463,7 +480,12 @@ export function FocusedRegionScene({
           (child.name.startsWith("Head_Ext_") ||
             child.name === "Head_Ear_Auricle")
         ) {
-          applySkinTransparencyState(child, mat, headSkinOpacity, 8);
+          applySkinTransparencyState(
+            child,
+            mat,
+            headSkinOn ? headSkinOpacity : 0,
+            8,
+          );
           continue;
         } else {
           const isTranslucentBoneInHead =
@@ -505,6 +527,7 @@ export function FocusedRegionScene({
     regionLayers,
     headViewMode,
     headSkinOpacity,
+    headSkinOn,
     selectedPart,
     hoveredName,
     isolatePart,

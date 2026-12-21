@@ -682,12 +682,13 @@ def build_head_ultra():
     create_multi_ellipsoids("Head_Ear_Cochlea", [((-0.038, 0.010, -0.006), (0.0045, 0.0045, 0.0045), (0, 0, 0)), ((0.038, 0.010, -0.006), (0.0045, 0.0045, 0.0045), (0, 0, 0))], cochlea_mat, subdiv=2)
     create_multi_tubes("Head_Ear_VestibulocochlearNerve", [([(-0.036, 0.010, -0.006), (-0.012, 0.010, -0.014)], 0.0020), ([(0.036, 0.010, -0.006), (0.012, 0.010, -0.014)], 0.0020)], nerve_mat, segs=8)
 
-    create_ellipsoid("Head_Muscle_Frontalis", (0.0, -0.068, 0.044), (0.042, 0.012, 0.018), muscle_mat, subdiv=3)
-    create_multi_ellipsoids("Head_Muscle_OrbicularisOculi", [((-0.027, -0.066, 0.012), (0.017, 0.005, 0.013), (0, 0, 0)), ((0.027, -0.066, 0.012), (0.017, 0.005, 0.013), (0, 0, 0))], muscle_mat, subdiv=2)
-    create_ellipsoid("Head_Muscle_OrbicularisOris", (0.0, -0.072, -0.060), (0.022, 0.006, 0.012), muscle_mat, subdiv=2)
-    create_multi_tubes("Head_Muscle_Zygomaticus", [([(-0.044, -0.056, -0.014), (-0.022, -0.068, -0.056)], 0.0045), ([(0.044, -0.056, -0.014), (0.022, -0.068, -0.056)], 0.0045)], muscle_mat, segs=8)
-    create_multi_ellipsoids("Head_Muscle_Masseter", [((-0.050, -0.024, -0.054), (0.009, 0.016, 0.022), (0.15, 0, 0)), ((0.050, -0.024, -0.054), (0.009, 0.016, 0.022), (0.15, 0, 0))], muscle_mat, subdiv=3)
-    create_multi_ellipsoids("Head_Muscle_Temporalis", [((-0.058, 0.002, 0.014), (0.008, 0.028, 0.026), (0, 0, 0)), ((0.058, 0.002, 0.014), (0.008, 0.028, 0.026), (0, 0, 0))], muscle_mat, subdiv=3)
+    create_ellipsoid("Head_Muscle_Frontalis", (0.0, -0.066, 0.044), (0.042, 0.012, 0.018), muscle_mat, subdiv=3)
+    create_multi_ellipsoids("Head_Muscle_OrbicularisOculi", [((-0.027, -0.065, 0.012), (0.017, 0.005, 0.013), (0, 0, 0)), ((0.027, -0.065, 0.012), (0.017, 0.005, 0.013), (0, 0, 0))], muscle_mat, subdiv=2)
+    create_ellipsoid("Head_Muscle_OrbicularisOris", (0.0, -0.067, -0.036), (0.023, 0.005, 0.011), muscle_mat, subdiv=2)
+    create_ellipsoid("Head_Muscle_Mentalis", (0.0, -0.056, -0.072), (0.014, 0.006, 0.009), muscle_mat, subdiv=2)
+    create_multi_tubes("Head_Muscle_Zygomaticus", [([(-0.043, -0.054, -0.012), (-0.019, -0.066, -0.034)], 0.0042), ([(0.043, -0.054, -0.012), (0.019, -0.066, -0.034)], 0.0042)], muscle_mat, segs=8)
+    create_multi_ellipsoids("Head_Muscle_Masseter", [((-0.049, -0.024, -0.040), (0.009, 0.016, 0.022), (0.15, 0, 0)), ((0.049, -0.024, -0.040), (0.009, 0.016, 0.022), (0.15, 0, 0))], muscle_mat, subdiv=3)
+    create_multi_ellipsoids("Head_Muscle_Temporalis", [((-0.061, 0.002, 0.014), (0.008, 0.028, 0.026), (0, 0, 0)), ((0.061, 0.002, 0.014), (0.008, 0.028, 0.026), (0, 0, 0))], muscle_mat, subdiv=3)
     create_multi_tubes("Head_Muscle_Sternocleidomastoid", [([(-0.048, 0.024, -0.025), (-0.024, -0.020, -0.145)], [0.009, 0.007]), ([(0.048, 0.024, -0.025), (0.024, -0.020, -0.145)], [0.009, 0.007])], muscle_mat, segs=10)
 
     cerv_specs = [((0.0, 0.018, -0.055 - i * 0.016), (0.018, 0.016, 0.007), (0, 0, 0)) for i in range(7)]
@@ -752,11 +753,14 @@ def main():
     skull_fn = lambda n: n.startswith("Head_Bone_") or n in {"Head_Tooth_Incisors", "Head_Tooth_Canines", "Head_Tooth_Premolars", "Head_Tooth_Molars"}
     ext_fn = lambda n: n.startswith("Head_Ext_") or n in {"Head_Eye_Sclera", "Head_Eye_Cornea", "Head_Eye_Iris", "Head_Eye_Pupil", "Head_Ear_Auricle"}
 
+    muscles_fn = lambda n: n.startswith("Head_Muscle_") or n.startswith("Head_Bone_") or n.startswith("Head_Tooth_") or n in {"Head_Eye_Sclera", "Head_Eye_Iris", "Head_Eye_Pupil"}
+
     render_view("head_skull_front.png", (0.14, -0.34, 0.02), (0.0, 0.0, -0.02), skull_fn)
     render_view("head_skull_side.png", (0.36, -0.02, 0.01), (0.0, 0.0, -0.02), skull_fn)
     render_view("head_skull_back.png", (0.0, 0.36, 0.02), (0.0, 0.0, -0.02), skull_fn)
     render_view("head_external_front.png", (0.10, -0.36, 0.02), (0.0, 0.0, -0.015), ext_fn)
     render_view("head_external_side.png", (0.36, -0.04, 0.01), (0.0, 0.0, -0.015), ext_fn)
+    render_view("head_muscles_front.png", (0.14, -0.36, 0.01), (0.0, 0.0, -0.02), muscles_fn)
     print("ULTRA HEAD & SKULL BUILD COMPLETE")
 
 

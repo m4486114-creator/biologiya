@@ -103,6 +103,7 @@ interface AnatomyCanvasProps {
   headAnimMode?: HeadAnimMode;
   headAnimSpeed?: number;
   headSkinOpacity?: number;
+  headSkinOn?: boolean;
   microLabMode?: boolean;
   microSpecimen?: MicroSpecimenId;
   selectedMicroPart?: MicroPartInfo | null;
@@ -151,6 +152,7 @@ function CameraController({
   headAnimMode?: HeadAnimMode;
   headAnimSpeed?: number;
   headSkinOpacity?: number;
+  headSkinOn?: boolean;
   microLabMode?: boolean;
   microSpecimen?: MicroSpecimenId;
   selectedMicroPart?: MicroPartInfo | null;
@@ -395,6 +397,7 @@ export function AnatomyCanvas(props: AnatomyCanvasProps) {
                 headAnimMode={props.headAnimMode}
                 headAnimSpeed={props.headAnimSpeed}
                 headSkinOpacity={props.headSkinOpacity}
+                headSkinOn={props.headSkinOn}
                 isPlaying={props.isAnimationPlaying}
               />
             ) : props.skinCrossSectionMode ? (

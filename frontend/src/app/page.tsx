@@ -181,6 +181,7 @@ export default function AnatomyLabPage() {
   const [headAnimMode, setHeadAnimMode] = useState<HeadAnimMode>("auto");
   const [headAnimSpeed, setHeadAnimSpeed] = useState(1);
   const [headSkinOpacity, setHeadSkinOpacity] = useState(0.18);
+  const [headSkinOn, setHeadSkinOn] = useState(true);
 
   const [autoRotate, setAutoRotate] = useState(true);
   const [isAnimationPlaying, setIsAnimationPlaying] = useState(true);
@@ -493,6 +494,7 @@ export default function AnatomyLabPage() {
       setHeadAnimMode("auto");
       setHeadAnimSpeed(1);
       setHeadSkinOpacity(0.18);
+      setHeadSkinOn(true);
       setSelectedRegionPart(null);
       setIsolateRegionPart(false);
       setRegionLayers({
@@ -1136,6 +1138,7 @@ export default function AnatomyLabPage() {
                 headAnimMode={headAnimMode}
                 headAnimSpeed={headAnimSpeed}
                 headSkinOpacity={headSkinOpacity}
+                headSkinOn={headSkinOn}
                 microLabMode={microLabMode}
                 microSpecimen={microSpecimen}
                 selectedMicroPart={selectedMicroPart}
@@ -1708,6 +1711,8 @@ export default function AnatomyLabPage() {
           onChangeHeadAnimSpeed={setHeadAnimSpeed}
           headSkinOpacity={headSkinOpacity}
           onChangeHeadSkinOpacity={setHeadSkinOpacity}
+          headSkinOn={headSkinOn}
+          onToggleHeadSkinOn={() => setHeadSkinOn((v) => !v)}
           isOpen={rightOpen}
           onClose={() => setRightOpen(false)}
         />

@@ -139,6 +139,8 @@ interface OrganInfoPanelProps {
   onChangeHeadAnimSpeed?: (speed: number) => void;
   headSkinOpacity?: number;
   onChangeHeadSkinOpacity?: (opacity: number) => void;
+  headSkinOn?: boolean;
+  onToggleHeadSkinOn?: () => void;
   isOpen: boolean;
   onClose: () => void;
 }
@@ -213,6 +215,8 @@ export function OrganInfoPanel({
   onChangeHeadAnimSpeed,
   headSkinOpacity = 0.18,
   onChangeHeadSkinOpacity,
+  headSkinOn = true,
+  onToggleHeadSkinOn,
   isOpen,
   onClose,
 }: OrganInfoPanelProps) {
@@ -738,8 +742,63 @@ export function OrganInfoPanel({
                 </div>
 
                 {headViewMode === "external" && (
-                  <div className="space-y-2 rounded-xl border border-emerald-500/25 bg-slate-900/60 p-3">
-                    <div className="flex items-center justify-between gap-2">
+                  <div className="space-y-2.5 rounded-xl border border-emerald-500/25 bg-slate-900/60 p-3">
+                    <div className="space-y-1.5">
+                      <span className="block text-[11px] font-semibold text-cyan-200">
+                        Bosh qatlamlari (ON / OFF)
+                      </span>
+                      <div className="grid grid-cols-2 gap-1.5 text-[10px]">
+                        <button
+                          type="button"
+                          data-testid="head-layer-skin"
+                          onClick={() => onToggleHeadSkinOn?.()}
+                          className={`rounded-lg px-2 py-1.5 font-semibold transition ${
+                            headSkinOn
+                              ? "bg-emerald-500/25 text-emerald-100 ring-1 ring-emerald-400/50"
+                              : "bg-slate-800 text-slate-400 hover:text-white"
+                          }`}
+                        >
+                          Teri: {headSkinOn ? "ON" : "OFF"}
+                        </button>
+                        <button
+                          type="button"
+                          data-testid="head-layer-muscles"
+                          onClick={() => onToggleRegionLayer?.("muscles")}
+                          className={`rounded-lg px-2 py-1.5 font-semibold transition ${
+                            regionLayers?.muscles
+                              ? "bg-rose-500/25 text-rose-100 ring-1 ring-rose-400/50"
+                              : "bg-slate-800 text-slate-400 hover:text-white"
+                          }`}
+                        >
+                          Yuz mushaklari: {regionLayers?.muscles ? "ON" : "OFF"}
+                        </button>
+                        <button
+                          type="button"
+                          data-testid="head-layer-bones"
+                          onClick={() => onToggleRegionLayer?.("bones")}
+                          className={`rounded-lg px-2 py-1.5 font-semibold transition ${
+                            regionLayers?.bones
+                              ? "bg-amber-500/25 text-amber-100 ring-1 ring-amber-400/50"
+                              : "bg-slate-800 text-slate-400 hover:text-white"
+                          }`}
+                        >
+                          Bosh suyagi: {regionLayers?.bones ? "ON" : "OFF"}
+                        </button>
+                        <button
+                          type="button"
+                          data-testid="head-layer-brain"
+                          onClick={() => onToggleRegionLayer?.("brain")}
+                          className={`rounded-lg px-2 py-1.5 font-semibold transition ${
+                            regionLayers?.brain
+                              ? "bg-purple-500/25 text-purple-100 ring-1 ring-purple-400/50"
+                              : "bg-slate-800 text-slate-400 hover:text-white"
+                          }`}
+                        >
+                          Miya: {regionLayers?.brain ? "ON" : "OFF"}
+                        </button>
+                      </div>
+                    </div>
+                    <div className="flex items-center justify-between gap-2 border-t border-slate-800 pt-2">
                       <span className="font-semibold text-emerald-200">
                         Yuz terisi shaffofligi
                       </span>

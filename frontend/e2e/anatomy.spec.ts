@@ -878,6 +878,18 @@ test.describe("3D Human Anatomy Lab E2E", () => {
     await expect(page.getByTestId("head-skin-opacity-value")).toHaveText("100%");
     await page.getByTestId("head-skin-transparency-toggle").click();
     await expect(page.getByTestId("head-skin-opacity-value")).toHaveText("18%");
+    await page.getByTestId("head-layer-skin").click();
+    await expect(page.getByTestId("head-layer-skin")).toHaveText("Teri: OFF");
+    await page.getByTestId("head-layer-muscles").click();
+    await expect(page.getByTestId("head-layer-muscles")).toHaveText("Yuz mushaklari: OFF");
+    await page.getByTestId("head-layer-bones").click();
+    await expect(page.getByTestId("head-layer-bones")).toHaveText("Bosh suyagi: OFF");
+    await page.getByTestId("head-layer-brain").click();
+    await expect(page.getByTestId("head-layer-brain")).toHaveText("Miya: OFF");
+    await page.getByTestId("head-layer-skin").click();
+    await page.getByTestId("head-layer-muscles").click();
+    await page.getByTestId("head-layer-bones").click();
+    await page.getByTestId("head-layer-brain").click();
     await page.getByTestId("region-part-ear_cochlea").click();
     await expect(page.getByTestId("region-part-title-uz")).toContainText(
       "Ichki quloq",
